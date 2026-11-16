@@ -1,0 +1,141 @@
+﻿syntax = "proto3";
+package pipelines.v1;
+
+service Coordinator {
+  // Endpoints de Usuario / CLI
+  rpc SubmitRequest (SubmitRequestMsg) returns (SubmitResponse);
+  rpc GetJobStatus (JobRef) returns (JobStatus);
+  rpc GetResult (JobRef) returns (JobResult);
+  rpc ListJobs (ListJobsRequest) returns (ListJobsResponse);
+  rpc GetBestResult (RequestRef) returns (JobResult);
+
+  // Endpoints de Observabilidad / Dashboard
+  rpc GetSnapshot (Empty) returns (Snapshot);
+  rpc StreamEvents (Empty) returns (stream Event);
+
+  // Endpoints de Workers (Nodos)
+  rpc RegisterNode (RegisterNodeRequest) returns (RegisterNodeResponse);
+  rpc Heartbeat (HeartbeatRequest) returns (HeartbeatResponse);
+  rpc PullJob (PullJobRequest) returns (PullJobResponse);
+  rpc ReportProgress (ProgressReport) returns (Ack);
+  rpc ReportResult (ResultReport) returns (Ack);
+}
+
+message Empty {}
+message Ack { bool accepted = 1; string detail = 2; }
+
+message SubmitRequestMsg {
+  string model_type = 1;
+  string base_config_json = 2;
+  bool grid_search = 3;
+  string grid_json = 4;
+  int32 seed = 5;
+  string experiment_id = 6;
+}
+
+message SubmitResponse {
+  string request_id = 1;
+  repeated string job_ids = 2;
+  int32 already_existing = 3;
+}
+
+message JobRef { string job_id = 1; }
+message RequestRef { string request_id = 1; }
+
+message JobStatus {
+  string job_id = 1;
+  string state = 2;
+  string model_type = 3;
+  string config_json = 4;
+  int32 attempts = 5;
+  string node_id = 6;
+  int32 epoch = 7;
+  int32 total_epochs = 8;
+  double last_loss = 9;
+  string request_id = 10;
+  string experiment_id = 11;
+}
+
+message JobResult {
+  string job_id = 1;
+  string state = 2;
+  string metrics_json = 3;
+  string model_path = 4;
+  double train_seconds = 5;
+  string node_id = 6;
+}
+
+message ListJobsRequest { string request_id = 1; string state = 2; }
+message ListJobsResponse { repeated JobStatus jobs = 1; }
+
+message RegisterNodeRequest { string node_id = 1; }
+message RegisterNodeResponse { bool ok = 1; }
+
+message HeartbeatRequest { string node_id = 1; repeated string running_job_ids = 2; }
+message HeartbeatResponse {
+  bool known = 1;
+  repeated string cancel_job_ids = 2;
+}
+
+message PullJobRequest {
+  string node_id = 1;
+  int32 free_lineal = 2;
+  int32 free_mlp = 3;
+  int32 free_cnn = 4;
+}
+
+message JobAssignment {
+  string job_id = 1;
+  string model_type = 2;
+  string config_json = 3;
+  int32 seed = 4;
+  string data_version = 5;
+  int32 timeout_s = 6;
+  int32 attempt = 7;
+}
+
+message PullJobResponse { bool has_job = 1; JobAssignment job = 2; }
+
+message ProgressReport {
+  string node_id = 1;
+  string job_id = 2;
+  int32 epoch = 3;
+  int32 total_epochs = 4;
+  double loss = 5;
+}
+
+message ResultReport {
+  string node_id = 1;
+  string job_id = 2;
+  int32 attempt = 3;
+  bool success = 4;
+  string metrics_json = 5;
+  string model_path = 6;
+  double train_seconds = 7;
+  string error = 8;
+}
+
+message NodeInfo {
+  string node_id = 1;
+  string state = 2;
+  string breaker = 3;
+  repeated string running_job_ids = 4;
+}
+
+message Snapshot {
+  repeated NodeInfo nodes = 1;
+  int32 pending = 2;
+  int32 running = 3;
+  int32 done = 4;
+  int32 failed = 5;
+  int32 reassigned = 6;
+  int32 duplicates_discarded = 7;
+}
+
+message Event {
+  int64 ts_ms = 1;
+  string type = 2;
+  string node_id = 3;
+  string job_id = 4;
+  string payload_json = 5;
+}

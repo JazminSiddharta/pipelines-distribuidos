@@ -1,0 +1,11 @@
+﻿grpcio==1.62.1
+grpcio-tools==1.62.1
+protobuf==4.25.3
+numpy==1.26.4
+pandas==2.2.2
+scikit-learn==1.4.2
+joblib==1.4.2
+Pillow==10.3.0
+flask==3.0.3
+pytest==8.1.1
+python-dotenv==1.0.1
