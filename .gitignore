@@ -1,0 +1,17 @@
+﻿.venv/
+__pycache__/
+*.pyc
+.env
+.DS_Store
+.vscode/
+data/
+results/
+checkpoints/
+state/
+benchmark/out/
+nuscenes/
+v1.0-mini/
+*.npy
+*.pt
+*.joblib
+*.db

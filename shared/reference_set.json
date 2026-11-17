@@ -1,0 +1,26 @@
+﻿{
+  "seed": 42,
+  "lineal": {
+    "base_config": {"scaler": true},
+    "grid": {
+      "regularizer": ["ridge", "lasso"],
+      "alpha": [0.01, 0.1, 1, 10]
+    }
+  },
+  "mlp": {
+    "base_config": {"scaler": true},
+    "grid": {
+      "hidden_layers": [[32], [64, 32], [128, 64]],
+      "learning_rate": [0.0005, 0.001, 0.01],
+      "epochs": [50, 100]
+    }
+  },
+  "cnn": {
+    "base_config": {"epochs": 15, "conv_layers": 2},
+    "grid": {
+      "filters": [8, 16],
+      "learning_rate": [0.001, 0.01],
+      "image_size": [32, 64]
+    }
+  }
+}
