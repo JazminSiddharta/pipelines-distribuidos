@@ -1,0 +1,8 @@
+{
+  "model_type": "mlp",
+  "grid_search": false,
+  "base_config": {"hidden_layers": [64, 32], "learning_rate": 0.001, "epochs": 50, "scaler": true},
+  "grid": {},
+  "seed": 42,
+  "experiment_id": "EJ-MLP-SINGLE"
+}
