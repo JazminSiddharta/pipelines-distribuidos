@@ -1,1 +1,1 @@
-﻿nuscenes-devkit==1.1.11
+nuscenes-devkit==1.1.11
