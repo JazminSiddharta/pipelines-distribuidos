@@ -1,0 +1,85 @@
+x-node: &node
+  build:
+    context: .
+    dockerfile: infra/node.Dockerfile
+  image: pipelines-node:1.0
+  command: ["python", "-m", "node.main", "--stub"]
+  environment: &node-env
+    COORDINATOR_ADDR: coordinator:50051
+    DATA_DIR: /data
+    RESULTS_DIR: /results
+    CHECKPOINT_DIR: /checkpoints
+    NODE_READY_FILE: /tmp/node_ready
+    FAKE_MODE: "${FAKE_MODE:-0}"
+    SIMULATE_SLOW: "${SIMULATE_SLOW:-0}"
+  cpus: ${NODE_CPUS:-2.0}
+  mem_limit: ${NODE_MEM:-3g}
+  volumes:
+    - ./data:/data:ro
+    - results:/results
+    - checkpoints:/checkpoints
+  depends_on:
+    coordinator:
+      condition: service_healthy
+  restart: "no"
+
+services:
+  coordinator:
+    build:
+      context: .
+      dockerfile: infra/coordinator.Dockerfile
+    image: pipelines-coordinator:1.0
+    environment:
+      COORDINATOR_PORT: "50051"
+      STATE_DIR: /state
+      TIMEOUT_SCALE: "${TIMEOUT_SCALE:-1.0}"
+    ports:
+      - "127.0.0.1:50051:50051"
+    volumes:
+      - coord_state:/state
+    restart: "no"
+
+  node1:
+    <<: *node
+    environment:
+      <<: *node-env
+      NODE_ID: node1
+
+  node2:
+    <<: *node
+    environment:
+      <<: *node-env
+      NODE_ID: node2
+
+  node3:
+    <<: *node
+    environment:
+      <<: *node-env
+      NODE_ID: node3
+
+  node4:
+    <<: *node
+    environment:
+      <<: *node-env
+      NODE_ID: node4
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: infra/dashboard.Dockerfile
+    image: pipelines-dashboard:1.0
+    command: ["python", "-m", "dashboard.app", "--source", "fake"]
+    environment:
+      COORDINATOR_ADDR: coordinator:50051
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      coordinator:
+        condition: service_healthy
+    restart: "no"
+
+volumes:
+  results:
+  checkpoints:
+  coord_state:
+  
