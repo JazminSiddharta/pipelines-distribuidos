@@ -1,0 +1,176 @@
+{
+  "state": "DONE",
+  "scope": "selected_models",
+  "complete_reference": false,
+  "models": [
+    "lineal"
+  ],
+  "seed": 42,
+  "data_version": "nuscenes-mini-v1.0-split-v1",
+  "reference": "C:\\Proyectos\\pipelines-distribuidos\\shared\\reference_set.json",
+  "data_dir": "C:\\Proyectos\\pipelines-distribuidos\\data",
+  "started_at_utc": "2026-11-18T20:50:37.258106+00:00",
+  "environment": {
+    "python": "3.11.9",
+    "platform": "Windows-10-10.0.26200-SP0",
+    "logical_cpus": 8,
+    "fake_mode_env": null
+  },
+  "expected_jobs": 8,
+  "jobs": [
+    {
+      "job_id": "job_0c389e3bc21ec214",
+      "model_type": "lineal",
+      "config": {
+        "scaler": true,
+        "regularizer": "ridge",
+        "alpha": 0.01
+      },
+      "state": "DONE",
+      "node_id": "baseline",
+      "metrics": {
+        "rmse_val": 141.886564,
+        "r2_val": -0.557112,
+        "rmse_test": 196.188216,
+        "r2_test": -0.690893,
+        "train_seconds": 2.545
+      },
+      "wall_seconds": 2.575603900011629
+    },
+    {
+      "job_id": "job_82606ef82aa71971",
+      "model_type": "lineal",
+      "config": {
+        "scaler": true,
+        "regularizer": "ridge",
+        "alpha": 0.1
+      },
+      "state": "DONE",
+      "node_id": "baseline",
+      "metrics": {
+        "rmse_val": 141.885534,
+        "r2_val": -0.557089,
+        "rmse_test": 196.185522,
+        "r2_test": -0.690847,
+        "train_seconds": 0.059
+      },
+      "wall_seconds": 0.06946929998230189
+    },
+    {
+      "job_id": "job_987f457c98b41bce",
+      "model_type": "lineal",
+      "config": {
+        "scaler": true,
+        "regularizer": "ridge",
+        "alpha": 1
+      },
+      "state": "DONE",
+      "node_id": "baseline",
+      "metrics": {
+        "rmse_val": 141.875242,
+        "r2_val": -0.556863,
+        "rmse_test": 196.158597,
+        "r2_test": -0.690383,
+        "train_seconds": 0.045
+      },
+      "wall_seconds": 0.06471649999730289
+    },
+    {
+      "job_id": "job_07280fa561f94cc9",
+      "model_type": "lineal",
+      "config": {
+        "scaler": true,
+        "regularizer": "ridge",
+        "alpha": 10
+      },
+      "state": "DONE",
+      "node_id": "baseline",
+      "metrics": {
+        "rmse_val": 141.773081,
+        "r2_val": -0.554622,
+        "rmse_test": 195.891746,
+        "r2_test": -0.685787,
+        "train_seconds": 0.058
+      },
+      "wall_seconds": 0.06664209999144077
+    },
+    {
+      "job_id": "job_a391dc0b7871d4aa",
+      "model_type": "lineal",
+      "config": {
+        "scaler": true,
+        "regularizer": "lasso",
+        "alpha": 0.01
+      },
+      "state": "DONE",
+      "node_id": "baseline",
+      "metrics": {
+        "rmse_val": 141.87035,
+        "r2_val": -0.556756,
+        "rmse_test": 196.151741,
+        "r2_test": -0.690265,
+        "train_seconds": 1.649
+      },
+      "wall_seconds": 1.675679900101386
+    },
+    {
+      "job_id": "job_4bd58bb0fc21ed23",
+      "model_type": "lineal",
+      "config": {
+        "scaler": true,
+        "regularizer": "lasso",
+        "alpha": 0.1
+      },
+      "state": "DONE",
+      "node_id": "baseline",
+      "metrics": {
+        "rmse_val": 141.723902,
+        "r2_val": -0.553544,
+        "rmse_test": 195.821319,
+        "r2_test": -0.684575,
+        "train_seconds": 0.25
+      },
+      "wall_seconds": 0.2885639000451192
+    },
+    {
+      "job_id": "job_4b11dcb2b5dc876c",
+      "model_type": "lineal",
+      "config": {
+        "scaler": true,
+        "regularizer": "lasso",
+        "alpha": 1
+      },
+      "state": "DONE",
+      "node_id": "baseline",
+      "metrics": {
+        "rmse_val": 140.32142,
+        "r2_val": -0.522949,
+        "rmse_test": 192.586211,
+        "r2_test": -0.629374,
+        "train_seconds": 0.11
+      },
+      "wall_seconds": 0.14494369993917644
+    },
+    {
+      "job_id": "job_ccfe62457359a3ac",
+      "model_type": "lineal",
+      "config": {
+        "scaler": true,
+        "regularizer": "lasso",
+        "alpha": 10
+      },
+      "state": "DONE",
+      "node_id": "baseline",
+      "metrics": {
+        "rmse_val": 131.179286,
+        "r2_val": -0.330969,
+        "rmse_test": 169.147717,
+        "r2_test": -0.256906,
+        "train_seconds": 0.071
+      },
+      "wall_seconds": 0.08440239995252341
+    }
+  ],
+  "total_wall_seconds": 5.048307799967006,
+  "finished_at_utc": "2026-11-18T20:50:42.348288+00:00"
+}

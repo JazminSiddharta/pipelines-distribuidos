@@ -36,3 +36,19 @@ oficial comparable con Docker.
 
 ## Evidencia
 angeles_f2_baseline_lineal.json y capturas de ejecución y métricas.
+
+## Ampliacion del ejecutor
+Se agrego seleccion de modelos mediante --models, validacion de
+entradas y metricas, registro de errores y carpetas independientes
+por ejecucion.
+
+- Plan completo: 34 trabajos, verificado mediante --dry-run.
+- Segunda prueba lineal: 8/8 DONE en 5.048 segundos.
+- Ambos tiempos locales se conservan como pruebas preliminares;
+  no constituyen mediciones oficiales en condiciones controladas.
+- MLP y CNN siguen simulados en las versiones remotas revisadas.
+  Su entrenamiento real no se ha validado.
+- Evidencia: angeles_f2_baseline_lineal_v2.json.
+
+La ampliacion permite planificar los tres modelos. Su ejecucion
+completa queda pendiente de las implementaciones reales.
