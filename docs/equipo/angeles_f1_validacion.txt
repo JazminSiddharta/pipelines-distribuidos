@@ -1,0 +1,8 @@
+﻿Objetos: 18538
+Recortes: 5357; forma: (5357, 64, 64, 3); tipo: uint8
+Velocidades no disponibles: 30
+train: 3796 recortes; clases: {'vehiculo': 1898, 'peaton': 780, 'otros': 1118}
+val: 939 recortes; clases: {'vehiculo': 773, 'peaton': 121, 'otros': 45}
+test: 622 recortes; clases: {'vehiculo': 390, 'peaton': 232, 'otros': 0}
+OBSERVACION: test sin ejemplos de ['otros']
+DATOS OK
