@@ -1,0 +1,12 @@
+.venv/
+.git/
+__pycache__/
+*.pyc
+.env
+data/
+results/
+checkpoints/
+state/
+benchmark/out/
+nuscenes/
+v1.0-mini/
