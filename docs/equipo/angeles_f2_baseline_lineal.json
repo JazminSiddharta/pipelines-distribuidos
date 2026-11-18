@@ -1,0 +1,155 @@
+{
+  "scope": "lineal_only",
+  "complete_reference": false,
+  "seed": 42,
+  "data_version": "nuscenes-mini-v1.0-split-v1",
+  "data_dir": "C:\\Proyectos\\pipelines-distribuidos\\data",
+  "jobs": [
+    {
+      "job_id": "job_0c389e3bc21ec214",
+      "model_type": "lineal",
+      "config": {
+        "scaler": true,
+        "regularizer": "ridge",
+        "alpha": 0.01
+      },
+      "state": "DONE",
+      "metrics": {
+        "rmse_val": 141.886564,
+        "r2_val": -0.557112,
+        "rmse_test": 196.188216,
+        "r2_test": -0.690893,
+        "train_seconds": 19.41
+      },
+      "wall_seconds": 19.412877100054175
+    },
+    {
+      "job_id": "job_82606ef82aa71971",
+      "model_type": "lineal",
+      "config": {
+        "scaler": true,
+        "regularizer": "ridge",
+        "alpha": 0.1
+      },
+      "state": "DONE",
+      "metrics": {
+        "rmse_val": 141.885534,
+        "r2_val": -0.557089,
+        "rmse_test": 196.185522,
+        "r2_test": -0.690847,
+        "train_seconds": 0.051
+      },
+      "wall_seconds": 0.05561469995882362
+    },
+    {
+      "job_id": "job_987f457c98b41bce",
+      "model_type": "lineal",
+      "config": {
+        "scaler": true,
+        "regularizer": "ridge",
+        "alpha": 1
+      },
+      "state": "DONE",
+      "metrics": {
+        "rmse_val": 141.875242,
+        "r2_val": -0.556863,
+        "rmse_test": 196.158597,
+        "r2_test": -0.690383,
+        "train_seconds": 0.053
+      },
+      "wall_seconds": 0.05464419990312308
+    },
+    {
+      "job_id": "job_07280fa561f94cc9",
+      "model_type": "lineal",
+      "config": {
+        "scaler": true,
+        "regularizer": "ridge",
+        "alpha": 10
+      },
+      "state": "DONE",
+      "metrics": {
+        "rmse_val": 141.773081,
+        "r2_val": -0.554622,
+        "rmse_test": 195.891746,
+        "r2_test": -0.685787,
+        "train_seconds": 0.042
+      },
+      "wall_seconds": 0.0563962000887841
+    },
+    {
+      "job_id": "job_a391dc0b7871d4aa",
+      "model_type": "lineal",
+      "config": {
+        "scaler": true,
+        "regularizer": "lasso",
+        "alpha": 0.01
+      },
+      "state": "DONE",
+      "metrics": {
+        "rmse_val": 141.87035,
+        "r2_val": -0.556756,
+        "rmse_test": 196.151741,
+        "r2_test": -0.690265,
+        "train_seconds": 1.608
+      },
+      "wall_seconds": 1.6120180001016706
+    },
+    {
+      "job_id": "job_4bd58bb0fc21ed23",
+      "model_type": "lineal",
+      "config": {
+        "scaler": true,
+        "regularizer": "lasso",
+        "alpha": 0.1
+      },
+      "state": "DONE",
+      "metrics": {
+        "rmse_val": 141.723902,
+        "r2_val": -0.553544,
+        "rmse_test": 195.821319,
+        "r2_test": -0.684575,
+        "train_seconds": 0.207
+      },
+      "wall_seconds": 0.21270590007770807
+    },
+    {
+      "job_id": "job_4b11dcb2b5dc876c",
+      "model_type": "lineal",
+      "config": {
+        "scaler": true,
+        "regularizer": "lasso",
+        "alpha": 1
+      },
+      "state": "DONE",
+      "metrics": {
+        "rmse_val": 140.32142,
+        "r2_val": -0.522949,
+        "rmse_test": 192.586211,
+        "r2_test": -0.629374,
+        "train_seconds": 0.095
+      },
+      "wall_seconds": 0.08678060001693666
+    },
+    {
+      "job_id": "job_ccfe62457359a3ac",
+      "model_type": "lineal",
+      "config": {
+        "scaler": true,
+        "regularizer": "lasso",
+        "alpha": 10
+      },
+      "state": "DONE",
+      "metrics": {
+        "rmse_val": 131.179286,
+        "r2_val": -0.330969,
+        "rmse_test": 169.147717,
+        "r2_test": -0.256906,
+        "train_seconds": 0.055
+      },
+      "wall_seconds": 0.059156399918720126
+    }
+  ],
+  "state": "DONE",
+  "total_wall_seconds": 21.579243900021538
+}
