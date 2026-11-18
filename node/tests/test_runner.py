@@ -1,0 +1,122 @@
+"""Pruebas de node/runner.py con un pipeline falso (no necesita datos ni torch)."""
+
+import json
+import os
+import threading
+
+import pytest
+
+from node.runner import JobCancelled, run_job
+
+
+def pipeline_falso(epochs=3, falla=False, cancelar_en=None, evento=None):
+    """Imita la interfaz run() de la Sección 7.4."""
+
+    def run(config, seed, data_dir, out_dir, ckpt_dir, progress_cb=None):
+        for epoch in range(1, epochs + 1):
+            if cancelar_en == epoch and evento is not None:
+                evento.set()
+            if progress_cb:
+                progress_cb(epoch, epochs, 1.0 / epoch)
+        if falla:
+            raise RuntimeError("pipeline roto")
+        metrics = {"rmse_val": 4.2, "train_seconds": 0.01}
+        with open(os.path.join(out_dir, "metrics.json"), "w") as f:
+            json.dump(metrics, f)
+        with open(os.path.join(out_dir, "model.joblib"), "w") as f:
+            f.write("modelo")
+        return metrics
+
+    return lambda _tipo: run
+
+
+def correr(tmp_path, attempt=1, node_id="local1", **kw):
+    return run_job(
+        "job_abc", "lineal", {"alpha": 1.0}, 42, attempt,
+        node_id=node_id,
+        data_dir=str(tmp_path / "data"),
+        results_dir=str(tmp_path / "results"),
+        checkpoint_dir=str(tmp_path / "checkpoints"),
+        **kw,
+    )
+
+
+def carpetas(tmp_path):
+    return sorted(os.listdir(tmp_path / "results"))
+
+
+def test_publica_resultado_atomico(tmp_path):
+    progreso = []
+    r = correr(tmp_path, pipeline_loader=pipeline_falso(),
+               progress_cb=lambda e, t, l: progreso.append(e))
+    assert not r["duplicate"]
+    assert r["metrics"]["rmse_val"] == 4.2
+    assert r["model_path"].endswith("model.joblib")
+    assert carpetas(tmp_path) == ["job_abc"]  # sin .tmp- residual
+    assert progreso == [1, 2, 3]
+    assert (tmp_path / "checkpoints" / "job_abc").is_dir()
+
+
+def test_no_reentrena_si_ya_existe(tmp_path):
+    correr(tmp_path, pipeline_loader=pipeline_falso())
+
+    def no_deberia_correr(_tipo):
+        raise AssertionError("no debió volver a entrenar")
+
+    r = correr(tmp_path, attempt=2, node_id="node2", pipeline_loader=no_deberia_correr)
+    assert r["duplicate"]
+    assert carpetas(tmp_path) == ["job_abc"]
+
+
+def test_si_otro_nodo_gana_no_sobrescribe(tmp_path):
+    def run(config, seed, data_dir, out_dir, ckpt_dir, progress_cb=None):
+        # mientras este nodo entrena, otro publica su resultado
+        ganador = tmp_path / "results" / "job_abc"
+        ganador.mkdir()
+        (ganador / "metrics.json").write_text(json.dumps({"rmse_val": 1.0}))
+        (ganador / "marca.txt").write_text("ganador")
+        with open(os.path.join(out_dir, "metrics.json"), "w") as f:
+            json.dump({"rmse_val": 9.9}, f)
+        return {"rmse_val": 9.9}
+
+    r = correr(tmp_path, pipeline_loader=lambda _t: run)
+    assert r["duplicate"]
+    assert r["metrics"]["rmse_val"] == 1.0
+    assert (tmp_path / "results" / "job_abc" / "marca.txt").exists()
+    assert carpetas(tmp_path) == ["job_abc"]
+
+
+def test_falla_limpia_temporal(tmp_path):
+    with pytest.raises(RuntimeError):
+        correr(tmp_path, pipeline_loader=pipeline_falso(falla=True))
+    assert carpetas(tmp_path) == []
+
+
+def test_cancelacion_aborta_y_limpia(tmp_path):
+    evento = threading.Event()
+    with pytest.raises(JobCancelled):
+        correr(tmp_path, cancel_event=evento,
+               pipeline_loader=pipeline_falso(epochs=5, cancelar_en=2, evento=evento))
+    assert carpetas(tmp_path) == []
+
+
+def test_simulate_slow_se_puede_cancelar(tmp_path):
+    evento = threading.Event()
+    threading.Timer(0.2, evento.set).start()
+    with pytest.raises(JobCancelled):
+        correr(tmp_path, cancel_event=evento, simulate_slow=30,
+               pipeline_loader=pipeline_falso())
+    assert carpetas(tmp_path) == []
+
+
+def test_temporal_usa_nodo_e_intento(tmp_path):
+    vistos = []
+
+    def run(config, seed, data_dir, out_dir, ckpt_dir, progress_cb=None):
+        vistos.append(os.path.basename(out_dir))
+        with open(os.path.join(out_dir, "metrics.json"), "w") as f:
+            json.dump({}, f)
+        return {}
+
+    correr(tmp_path, attempt=3, node_id="node2", pipeline_loader=lambda _t: run)
+    assert vistos == ["job_abc.tmp-node2-3"]

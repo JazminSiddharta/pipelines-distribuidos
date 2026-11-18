@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipelines distribuidos · Dashboard</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --border: #262b36; --text: #e6e8ec; --muted: #8b93a3;
+    --green: #2ea043; --red: #e5534b; --orange: #e0823d; --blue: #4c8dff; --yellow: #d4a72c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; align-items: center; justify-content: space-between;
+           padding: 14px 24px; border-bottom: 1px solid var(--border); }
+  header h1 { font-size: 18px; margin: 0; font-weight: 600; }
+  .conn { font-size: 13px; color: var(--muted); }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+  main { padding: 20px 24px; display: grid; gap: 20px; }
+  .counters { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .card .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .card .value { font-size: 26px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  section h2 { font-size: 14px; margin: 0 0 10px; color: var(--muted); font-weight: 600;
+               text-transform: uppercase; letter-spacing: .04em; }
+  table { width: 100%; border-collapse: collapse; background: var(--panel);
+          border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  tr:last-child td { border-bottom: none; }
+  .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .ALIVE, .DONE, .CLOSED { background: rgba(46,160,67,.18); color: #56d364; }
+  .DOWN, .FAILED, .OPEN { background: rgba(229,83,75,.18); color: #ff7b72; }
+  .QUARANTINED, .HALF_OPEN { background: rgba(224,130,61,.2); color: #f0a35e; }
+  .RUNNING { background: rgba(76,141,255,.18); color: #79a8ff; }
+  .PENDING { background: rgba(139,147,163,.18); color: #b5bccb; }
+  .tag-re { background: rgba(212,167,44,.18); color: #e3b341; margin-left: 6px; }
+  .bar { width: 140px; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden;
+         display: inline-block; vertical-align: middle; }
+  .bar > span { display: block; height: 100%; background: var(--blue); transition: width .3s; }
+  .muted { color: var(--muted); }
+  .ev-NODE_DOWN, .ev-JOB_FAILED, .ev-BREAKER_OPEN { color: #ff7b72; }
+  .ev-JOB_REASSIGNED, .ev-DUPLICATE_DISCARDED { color: #e3b341; }
+  .ev-NODE_UP, .ev-JOB_DONE, .ev-BREAKER_CLOSED { color: #56d364; }
+  .banner { background: rgba(229,83,75,.15); border: 1px solid rgba(229,83,75,.4); color: #ff9b94;
+            padding: 10px 14px; border-radius: 10px; display: none; }
+  @media (max-width: 1000px) { .counters { grid-template-columns: repeat(3, 1fr); } .grid2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Servidor distribuido de pipelines</h1>
+  <div class="conn" id="conn"><span class="dot" style="background:var(--muted)"></span>Conectando…</div>
+</header>
+<main>
+  <div class="banner" id="banner"></div>
+  <div class="counters" id="counters"></div>
+  <div class="grid2">
+    <section>
+      <h2>Nodos</h2>
+      <table><thead><tr><th>Nodo</th><th>Estado</th><th>Breaker</th><th>Trabajos</th></tr></thead>
+        <tbody id="nodes"></tbody></table>
+    </section>
+    <section>
+      <h2>Últimos 20 eventos</h2>
+      <table><thead><tr><th>Hora</th><th>Evento</th><th>Nodo</th><th>Trabajo</th><th>Detalle</th></tr></thead>
+        <tbody id="events"></tbody></table>
+    </section>
+  </div>
+  <section>
+    <h2>Trabajos</h2>
+    <table><thead><tr><th>job_id</th><th>Modelo</th><th>Estado</th><th>Nodo</th><th>Progreso</th><th>Pérdida</th><th>Experimento</th></tr></thead>
+      <tbody id="jobs"></tbody></table>
+  </section>
+</main>
+<script>
+  const COUNTERS = [
+    ["pending", "Pendientes"], ["running", "Corriendo"], ["done", "Terminados"],
+    ["failed", "Fallidos"], ["reassigned", "Reasignados"], ["duplicates_discarded", "Duplicados descartados"],
+  ];
+  // Hora de Mexico explicita para no depender de la zona de la computadora.
+  const fmtTime = new Intl.DateTimeFormat("es-MX", {
+    timeZone: "America/Mexico_City", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
+  });
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => (
+    {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const badge = (v) => `<span class="badge ${esc(v)}">${esc(v || "—")}</span>`;
+  const shortId = (id) => id ? esc(id.slice(0, 12)) + "…" : "—";
+
+  function setConn(ok, text) {
+    $("conn").innerHTML = `<span class="dot" style="background:${ok ? "var(--green)" : "var(--red)"}"></span>${esc(text)}`;
+  }
+
+  function renderCounters(c) {
+    $("counters").innerHTML = COUNTERS.map(([k, label]) =>
+      `<div class="card"><div class="label">${label}</div><div class="value">${c[k] ?? 0}</div></div>`).join("");
+  }
+
+  function renderNodes(nodes) {
+    if (!nodes.length) { $("nodes").innerHTML = `<tr><td colspan="4" class="muted">Sin nodos registrados</td></tr>`; return; }
+    $("nodes").innerHTML = nodes.map((n) => `<tr>
+      <td class="mono">${esc(n.node_id)}</td><td>${badge(n.state)}</td><td>${badge(n.breaker)}</td>
+      <td>${n.running_job_ids.length}</td></tr>`).join("");
+  }
+
+  function progressCell(j) {
+    if (j.state === "DONE") return `<span class="bar"><span style="width:100%;background:var(--green)"></span></span>`;
+    if (j.state !== "RUNNING") return `<span class="muted">—</span>`;
+    if (!j.total_epochs) return `<span class="muted">entrenando…</span>`;
+    const pct = Math.min(100, Math.round(100 * j.epoch / j.total_epochs));
+    return `<span class="bar"><span style="width:${pct}%"></span></span> <span class="muted">${j.epoch}/${j.total_epochs}</span>`;
+  }
+
+  function renderJobs(jobs) {
+    if (!jobs.length) { $("jobs").innerHTML = `<tr><td colspan="7" class="muted">Sin trabajos</td></tr>`; return; }
+    $("jobs").innerHTML = jobs.map((j) => {
+      const re = j.attempts > 1 ? `<span class="badge tag-re">reasignado (intento ${j.attempts})</span>` : "";
+      const loss = j.state === "RUNNING" && j.total_epochs ? j.last_loss.toFixed(4) : "—";
+      return `<tr><td class="mono">${shortId(j.job_id)}</td><td>${esc(j.model_type)}</td>
+        <td>${badge(j.state)}${re}</td><td class="mono">${esc(j.node_id || "—")}</td>
+        <td>${progressCell(j)}</td><td class="mono">${loss}</td><td class="muted">${esc(j.experiment_id || "—")}</td></tr>`;
+    }).join("");
+  }
+
+  function eventDetail(ev) {
+    if (!ev.payload_json) return "";
+    try {
+      const p = JSON.parse(ev.payload_json);
+      return Object.entries(p).map(([k, v]) => `${k}=${typeof v === "object" ? JSON.stringify(v) : v}`).join(" ");
+    } catch { return ev.payload_json; }
+  }
+
+  function renderEvents(events) {
+    if (!events.length) { $("events").innerHTML = `<tr><td colspan="5" class="muted">Sin eventos todavía</td></tr>`; return; }
+    $("events").innerHTML = events.map((ev) => `<tr>
+      <td class="mono">${fmtTime.format(new Date(ev.ts_ms))}</td>
+      <td class="mono ev-${esc(ev.type)}">${esc(ev.type)}</td>
+      <td class="mono">${esc(ev.node_id || "—")}</td><td class="mono">${shortId(ev.job_id)}</td>
+      <td class="muted mono">${esc(eventDetail(ev))}</td></tr>`).join("");
+  }
+
+  function render(s) {
+    const banner = $("banner");
+    if (s.connected) { banner.style.display = "none"; setConn(true, `En vivo · fuente ${s.source}`); }
+    else { banner.style.display = "block"; banner.textContent = s.error || "Sin conexión con el coordinador"; setConn(false, "Coordinador no disponible"); }
+    renderCounters(s.counters || {});
+    renderNodes(s.nodes || []);
+    renderJobs(s.jobs || []);
+    renderEvents(s.events || []);
+  }
+
+  const es = new EventSource("/stream");
+  es.onmessage = (m) => render(JSON.parse(m.data));
+  es.onerror = () => setConn(false, "Desconectado del dashboard, reintentando…");
+</script>
+</body>
+</html>

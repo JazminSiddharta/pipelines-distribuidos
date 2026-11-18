@@ -1,0 +1,8 @@
+{
+  "model_type": "lineal",
+  "grid_search": true,
+  "base_config": {"scaler": true},
+  "grid": {"regularizer": ["ridge", "lasso"], "alpha": [0.01, 0.1, 1, 10]},
+  "seed": 42,
+  "experiment_id": "REF-LINEAL"
+}
