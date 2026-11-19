@@ -127,3 +127,16 @@ def test_is_retryable():
     assert is_retryable(FakeRpcError(grpc.StatusCode.UNAVAILABLE))
     assert not is_retryable(FakeRpcError(grpc.StatusCode.NOT_FOUND))
     assert not is_retryable(RuntimeError("x"))
+
+
+def test_nombre_legible_de_stub_grpc():
+    from shared.retry import _nombre
+
+    class MultiCallableFalso:
+        _method = b"/pipelines.v1.Coordinator/PullJob"
+
+    def registrar():
+        pass
+
+    assert _nombre(MultiCallableFalso()) == "PullJob"
+    assert _nombre(registrar) == "registrar"

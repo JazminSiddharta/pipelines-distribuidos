@@ -61,6 +61,16 @@ def is_retryable(error):
         return False
 
 
+def _nombre(fn):
+    """Nombre legible para logs: 'PullJob' en vez de <grpc._channel..._MultiCallable>."""
+    metodo = getattr(fn, "_method", None)  # stubs gRPC: b"/pipelines.v1.Coordinator/PullJob"
+    if isinstance(metodo, bytes):
+        metodo = metodo.decode("utf-8", errors="replace")
+    if isinstance(metodo, str) and metodo:
+        return metodo.rsplit("/", 1)[-1]
+    return getattr(fn, "__name__", None) or type(fn).__name__
+
+
 def call_with_retry(fn, *args, max_attempts=RETRY_MAX, sleep=None,
                     rng=random, on_retry=None, **kwargs):
     """Llama fn(*args, **kwargs) y reintenta ante errores gRPC transitorios.
@@ -76,7 +86,7 @@ def call_with_retry(fn, *args, max_attempts=RETRY_MAX, sleep=None,
     if sleep is None:
         sleep = time.sleep
 
-    nombre = getattr(fn, "__name__", repr(fn))
+    nombre = _nombre(fn)
     for intento in range(1, max_attempts + 1):
         try:
             return fn(*args, **kwargs)
