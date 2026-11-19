@@ -32,9 +32,9 @@
   tr:last-child td { border-bottom: none; }
   .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
   .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
-  .ALIVE, .DONE, .CLOSED { background: rgba(46,160,67,.18); color: #56d364; }
+  .ALIVE, .UP, .DONE, .CLOSED { background: rgba(46,160,67,.18); color: #56d364; }
   .DOWN, .FAILED, .OPEN { background: rgba(229,83,75,.18); color: #ff7b72; }
-  .QUARANTINED, .HALF_OPEN { background: rgba(224,130,61,.2); color: #f0a35e; }
+  .QUARANTINED, .DEGRADED, .HALF_OPEN { background: rgba(224,130,61,.2); color: #f0a35e; }
   .RUNNING { background: rgba(76,141,255,.18); color: #79a8ff; }
   .PENDING { background: rgba(139,147,163,.18); color: #b5bccb; }
   .tag-re { background: rgba(212,167,44,.18); color: #e3b341; margin-left: 6px; }
@@ -44,7 +44,8 @@
   .muted { color: var(--muted); }
   .ev-NODE_DOWN, .ev-JOB_FAILED, .ev-BREAKER_OPEN { color: #ff7b72; }
   .ev-JOB_REASSIGNED, .ev-DUPLICATE_DISCARDED { color: #e3b341; }
-  .ev-NODE_UP, .ev-JOB_DONE, .ev-BREAKER_CLOSED { color: #56d364; }
+  .ev-NODE_UP, .ev-NODE_REGISTERED, .ev-JOB_DONE, .ev-BREAKER_CLOSED { color: #56d364; }
+  .ev-REQUEST_SUBMITTED, .ev-JOB_ASSIGNED { color: #79a8ff; }
   .banner { background: rgba(229,83,75,.15); border: 1px solid rgba(229,83,75,.4); color: #ff9b94;
             padding: 10px 14px; border-radius: 10px; display: none; }
   @media (max-width: 1000px) { .counters { grid-template-columns: repeat(3, 1fr); } .grid2 { grid-template-columns: 1fr; } }
