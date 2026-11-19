@@ -52,3 +52,34 @@ por ejecucion.
 
 La ampliacion permite planificar los tres modelos. Su ejecucion
 completa queda pendiente de las implementaciones reales.
+
+## Validacion con MLP real integrado
+Se ejecuto el baseline secuencial con datos reales mediante:
+python -m benchmark.baseline --models lineal mlp
+
+- Resultado: 26/26 trabajos completados (8 lineales y 18 MLP).
+- Tiempo local preliminar: 310.455 segundos.
+- Demo del MLP: DETERMINISTA OK y REANUDACION OK.
+- Configuraciones seleccionadas por menor RMSE de validacion.
+
+### Mejor modelo lineal
+Lasso, alpha=10, scaler=true.
+- RMSE val: 131.179286.
+- R2 val: -0.330969.
+- RMSE test: 169.147717.
+- R2 test: -0.256906.
+
+### Mejor MLP
+hidden_layers=[128,64], learning_rate=0.001,
+epochs=100, scaler=true.
+- RMSE val: 65.040563.
+- R2 val: 0.672806.
+- RMSE test: 60.262709.
+- R2 test: 0.840461.
+
+El MLP obtuvo menor error que el modelo lineal en validacion
+y prueba para estas configuraciones y particiones.
+
+Evidencia: angeles_f2_baseline_lineal_mlp.json.
+La CNN real y el baseline completo de 34 trabajos siguen pendientes.
+Esta ejecucion no constituye una medicion oficial en Docker.
