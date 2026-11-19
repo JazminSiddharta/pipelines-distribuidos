@@ -3,7 +3,7 @@ x-node: &node
     context: .
     dockerfile: infra/node.Dockerfile
   image: pipelines-node:1.0
-  command: ["python", "-m", "node.main", "--stub"]
+  command: ["python", "-m", "node.main"]
   environment: &node-env
     COORDINATOR_ADDR: coordinator:50051
     DATA_DIR: /data
@@ -68,7 +68,7 @@ services:
       context: .
       dockerfile: infra/dashboard.Dockerfile
     image: pipelines-dashboard:1.0
-    command: ["python", "-m", "dashboard.app", "--source", "fake"]
+    command: ["python", "-m", "dashboard.app", "--source", "grpc"]
     environment:
       COORDINATOR_ADDR: coordinator:50051
     ports:
@@ -82,4 +82,3 @@ volumes:
   results:
   checkpoints:
   coord_state:
-  
