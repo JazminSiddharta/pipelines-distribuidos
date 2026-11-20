@@ -14,6 +14,10 @@ Opciones:
                     para T4 oficial: --file shared/examples/request_cnn_single.json
     --limite SEG    tiempo máximo de espera (por defecto 900)
     --no-build      no reconstruir la imagen del nodo antes de empezar
+    --timeout-scale solo 'lento': TIMEOUT_SCALE del coordinador (por defecto 0.5)
+
+Antes de correrlo, detén cualquier nodo local (python -m node.main): si no,
+se registra en el coordinador de Docker y le roba trabajos a la prueba.
 
 Importante: borra el estado de Docker (volúmenes results, checkpoints y coord_state).
 """
@@ -29,13 +33,15 @@ import grpc
 
 from shared import pipelines_pb2 as pb
 from shared import pipelines_pb2_grpc as rpc
-from shared.constants import RPC_DEADLINE_S
+from shared.constants import BULKHEAD, RPC_DEADLINE_S
 from shared.retry import call_with_retry
 
 ADDR = os.getenv("CHAOS_COORDINATOR_ADDR", "127.0.0.1:50051")
 COMPOSE = ["docker", "compose"]
 POR_DEFECTO = ["shared/examples/request_lineal_grid.json"]
 NODO_LENTO = "chaos-lento"
+NODO_RELEVO = "chaos-relevo"
+CONTENEDORES_EXTRA = (NODO_LENTO, NODO_RELEVO)
 
 
 # --------------------------------------------------------------- utilidades
@@ -103,16 +109,24 @@ class Coordinador:
         return list(r.jobs)
 
 
-def resultados_en_docker(servicio="node1"):
-    salida = compose("exec", "-T", servicio, "ls", "-1", "/results",
-                     capture=True, check=False).stdout
+def resultados_en_docker(servicio="node1", contenedor=None):
+    if contenedor:  # contenedores de "docker compose run" (no son servicios de compose)
+        cmd = ["docker", "exec", contenedor, "ls", "-1", "/results"]
+        salida = subprocess.run(cmd, text=True, capture_output=True).stdout
+    else:
+        salida = compose("exec", "-T", servicio, "ls", "-1", "/results",
+                         capture=True, check=False).stdout
     return salida.splitlines()
+
+
+def quitar_extras():
+    subprocess.run(["docker", "rm", "-f", *CONTENEDORES_EXTRA], capture_output=True)
 
 
 # ------------------------------------------------------------- preparación
 def preparar(servicios, construir=True, env=None, nodos_esperados=None):
     print("Limpiando (down -v) para empezar desde cero...")
-    subprocess.run(["docker", "rm", "-f", NODO_LENTO], capture_output=True)
+    quitar_extras()
     compose("down", "-v")
     if construir:
         print("Construyendo imágenes (incluye tu código actual de node/)...")
@@ -121,6 +135,10 @@ def preparar(servicios, construir=True, env=None, nodos_esperados=None):
     compose("up", "-d", *servicios, env=env)
     coord = Coordinador()
     esperar(coord.snapshot, "al coordinador", 120)
+    extranos = [n for n in coord.snapshot()["nodos"] if not n.startswith("node")]
+    if extranos:
+        print(f"AVISO: hay nodos fuera de Docker registrados: {extranos}. "
+              "Detén tus 'python -m node.main' locales o ensuciarán la prueba.")
     esperados = nodos_esperados or [s for s in servicios if s.startswith("node")]
     if esperados:
         esperar(lambda: all(coord.snapshot()["nodos"].get(n) == "UP" for n in esperados),
@@ -162,12 +180,12 @@ def esperar_fin(coord, job_ids, limite_s):
     print("AVISO: se agotó el tiempo; se revisa lo que haya")
 
 
-def checks_comunes(coord, job_ids, servicio_vivo="node1"):
+def checks_comunes(coord, job_ids, servicio_vivo="node1", contenedor=None):
     objetivo = set(job_ids)
     jobs = [j for j in coord.trabajos() if j.job_id in objetivo]
     s = coord.snapshot()
     encontrados, faltantes, temporales = revisar_resultados(
-        resultados_en_docker(servicio_vivo), job_ids)
+        resultados_en_docker(servicio_vivo, contenedor), job_ids)
     total = len(objetivo)
     return jobs, s, {
         f"{total} trabajos en DONE": sum(j.state == "DONE" for j in jobs) == total,
@@ -219,6 +237,14 @@ def escenario_coordinador(args):
     print(f"Tras el reinicio: done={despues['done']} pending={despues['pending']}")
 
     esperar_fin(coord, job_ids, args.limite)
+    # Al arrancar, el coordinador ve latidos viejos y puede marcar DOWN un
+    # momento; el siguiente latido (cada 2 s) los regresa a UP.
+    print("Esperando a que node1 y node2 vuelvan a UP tras el reinicio...")
+    try:
+        esperar(lambda: all(coord.snapshot()["nodos"].get(n) == "UP" for n in ("node1", "node2")),
+                "node1 y node2 en UP", 30)
+    except SystemExit:
+        pass  # se reporta como FALLA abajo
     jobs, s, checks = checks_comunes(coord, job_ids)
     checks["T6: no se perdió ningún DONE con el reinicio"] = despues["done"] >= antes["done"]
     checks["T6: node1 y node2 siguen UP (re-registro)"] = (
@@ -227,29 +253,49 @@ def escenario_coordinador(args):
 
 
 def escenario_lento(args):
-    archivos = args.file if args.file != POR_DEFECTO else ["shared/examples/request_lineal_single.json"]
-    # TIMEOUT_SCALE=0.1 acorta el timeout si el coordinador lo soporta; si no, son 60 s (lineal).
-    coord = preparar(["coordinator"], not args.no_build, env={"TIMEOUT_SCALE": "0.1"})
+    # Por defecto el grid lineal (8): el nodo lento toma 4 (su Bulkhead lineal completo).
+    # Con todos sus lugares ocupados mientras "espera", no puede volver a pedir sus propios
+    # trabajos cuando el coordinador los reasigna; los toma el nodo de relevo.
+    # Se fija en el entorno de TODO el escenario: si un "docker compose up" posterior
+    # no la lleva, Compose cree que cambió la config y RECREA el coordinador a mitad.
+    os.environ["TIMEOUT_SCALE"] = str(args.timeout_scale)
+    coord = preparar(["coordinator"], not args.no_build)
     print(f"Levantando el nodo lento '{NODO_LENTO}' (SIMULATE_SLOW=200)...")
     compose("run", "-d", "--no-deps", "--name", NODO_LENTO,
             "-e", "SIMULATE_SLOW=200", "-e", f"NODE_ID={NODO_LENTO}", "node2")
     esperar(lambda: coord.snapshot()["nodos"].get(NODO_LENTO) == "UP",
             "a que se registre el nodo lento", 180)
     inicio = time.time()
-    _, job_ids = enviar_todo(coord, archivos)
-    esperar(lambda: any(j.node_id == NODO_LENTO and j.state == "RUNNING" for j in coord.trabajos()),
-            "que el nodo lento tome el trabajo", 120, cada_s=0.2)
-    print("El nodo lento tiene el trabajo. Levantando node1 para que lo retome tras el timeout...")
-    compose("up", "-d", "node1")
+    _, job_ids = enviar_todo(coord, args.file)
+    lleno = min(BULKHEAD["lineal"], len(job_ids))
+
+    def del_lento():
+        return [j.job_id for j in coord.trabajos()
+                if j.node_id == NODO_LENTO and j.state == "RUNNING"]
+
+    victimas = esperar(lambda: (lambda v: v if len(v) >= lleno else None)(del_lento()),
+                       f"que el nodo lento tome {lleno} trabajos", 120, cada_s=0.2)
+    print(f"El nodo lento tiene {len(victimas)} trabajos. Levantando el nodo de relevo...")
+    # "run --no-deps" y no "up": "up" puede RECREAR el coordinador (dependencia) a mitad
+    # de la prueba, y entonces el trabajo vuelve a PENDING por recuperación, no por timeout.
+    compose("run", "-d", "--no-deps", "--name", NODO_RELEVO,
+            "-e", f"NODE_ID={NODO_RELEVO}", "node1")
 
     esperar_fin(coord, job_ids, args.limite)
     print("Esperando a que el nodo lento reporte tarde y el coordinador lo descarte...")
-    esperar(lambda: coord.snapshot()["duplicates_discarded"] >= 1,
-            "duplicates_discarded >= 1", 240, cada_s=2)
-    jobs, s, checks = checks_comunes(coord, job_ids)
+    try:
+        esperar(lambda: coord.snapshot()["duplicates_discarded"] >= 1,
+                "duplicates_discarded >= 1", 120, cada_s=2)
+    except SystemExit:
+        pass  # se reporta como FALLA abajo
+    jobs, s, checks = checks_comunes(coord, job_ids, contenedor=NODO_RELEVO)
+    de_victimas = [j for j in jobs if j.job_id in set(victimas)]
     checks["T5: reasignado por timeout (reassigned >= 1)"] = s["reassigned"] >= 1
+    checks[f"T5: los {len(victimas)} trabajos del lento los terminó el relevo (attempts >= 2)"] = (
+        len(de_victimas) == len(victimas)
+        and all(j.attempts >= 2 and j.node_id == NODO_RELEVO for j in de_victimas))
     checks["T5: resultado tardío descartado (duplicates_discarded >= 1)"] = s["duplicates_discarded"] >= 1
-    subprocess.run(["docker", "rm", "-f", NODO_LENTO], capture_output=True)
+    quitar_extras()
     return inicio, s, checks, ""
 
 
@@ -285,6 +331,8 @@ def main(argv=None):
     ap.add_argument("--file", action="append", help="petición JSON (se puede repetir)")
     ap.add_argument("--limite", type=float, default=900)
     ap.add_argument("--no-build", action="store_true")
+    ap.add_argument("--timeout-scale", type=float, default=0.5,
+                    help="solo para 'lento': escala de timeouts del coordinador")
     args = ap.parse_args(argv)
     args.file = args.file or list(POR_DEFECTO)
 
