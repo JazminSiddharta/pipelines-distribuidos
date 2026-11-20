@@ -1,0 +1,14 @@
+{
+  "model_type": "cnn",
+  "grid_search": false,
+  "base_config": {
+    "filters": 16,
+    "learning_rate": 0.001,
+    "epochs": 15,
+    "image_size": 64,
+    "conv_layers": 2
+  },
+  "grid": {},
+  "seed": 42,
+  "experiment_id": "CALIBRACION-CNN-PESADA-15"
+}
