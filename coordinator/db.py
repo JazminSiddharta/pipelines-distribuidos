@@ -310,7 +310,7 @@ class CoordinatorDB:
             job["node_id"] = node_id
             job["attempts"] = new_attempt
             job["assigned_at"] = now
-            job["timeout_s"] = int(JOB_TIMEOUT_S.get(job["model_type"], 300))
+            job["timeout_s"] = max(1, int(round(JOB_TIMEOUT_S.get(job["model_type"], 300) * float((os.getenv("TIMEOUT_SCALE") or "1.0")))))
             return job
 
     def report_progress(
@@ -502,7 +502,7 @@ class CoordinatorDB:
                 "SELECT * FROM jobs WHERE state = 'RUNNING'"
             ).fetchall()
             for jrow in running_jobs:
-                limit_s = float(JOB_TIMEOUT_S.get(jrow["model_type"], 300))
+                limit_s = float(JOB_TIMEOUT_S.get(jrow["model_type"], 300)) * float((os.getenv("TIMEOUT_SCALE") or "1.0"))
                 if now - float(jrow["assigned_at"]) > limit_s:
                     jid = jrow["job_id"]
                     nid = jrow["node_id"]

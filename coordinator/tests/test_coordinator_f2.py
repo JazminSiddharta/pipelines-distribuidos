@@ -219,3 +219,81 @@ def test_circuit_breaker_opens_after_three_failures(grpc_f2_env):
     )
     assert rescued.has_job is True
     assert rescued.job.attempt == 2
+
+
+def test_timeout_scale_reassignment_and_late_result_discarded(grpc_f2_env, monkeypatch):
+    stub, service, db = grpc_f2_env
+    monkeypatch.setenv("TIMEOUT_SCALE", "0.05")  # lineal: 60s * 0.05 = 3.0s
+
+    stub.RegisterNode(pipelines_pb2.RegisterNodeRequest(node_id="node-slow"))
+    stub.RegisterNode(pipelines_pb2.RegisterNodeRequest(node_id="node-fast"))
+
+    sub = stub.SubmitRequest(
+        pipelines_pb2.SubmitRequestMsg(
+            model_type="lineal",
+            base_config_json=json.dumps({"alpha": 0.5}),
+            grid_search=False,
+            seed=42,
+        )
+    )
+    job_id = sub.job_ids[0]
+
+    p1 = stub.PullJob(
+        pipelines_pb2.PullJobRequest(
+            node_id="node-slow", free_lineal=4, free_mlp=2, free_cnn=1
+        )
+    )
+    assert p1.has_job is True
+    assert p1.job.timeout_s == 3
+    assert p1.job.attempt == 1
+
+    # Simulamos 4 s transcurridos (> 3.0 s escalado, pero < 60 s sin escalar)
+    with db._lock, db._conn:
+        db._conn.execute(
+            "UPDATE jobs SET assigned_at = ? WHERE job_id = ?",
+            (time.time() - 4.0, job_id),
+        )
+
+    events = service.run_watchdog_tick()
+    assert any(e["type"] == "JOB_REASSIGNED" and e["job_id"] == job_id for e in events)
+
+    p2 = stub.PullJob(
+        pipelines_pb2.PullJobRequest(
+            node_id="node-fast", free_lineal=4, free_mlp=2, free_cnn=1
+        )
+    )
+    assert p2.has_job is True
+    assert p2.job.attempt == 2
+
+    # node-slow termina tarde y reporta attempt=1 -> coordinador lo descarta
+    late = stub.ReportResult(
+        pipelines_pb2.ResultReport(
+            node_id="node-slow",
+            job_id=job_id,
+            attempt=1,
+            success=True,
+            metrics_json=json.dumps({"rmse_val": 5.0}),
+            model_path="slow.joblib",
+            train_seconds=4.1,
+        )
+    )
+    assert late.accepted is False
+
+    # node-fast entrega attempt=2 -> guardado como DONE
+    ok = stub.ReportResult(
+        pipelines_pb2.ResultReport(
+            node_id="node-fast",
+            job_id=job_id,
+            attempt=2,
+            success=True,
+            metrics_json=json.dumps({"rmse_val": 2.1}),
+            model_path="fast.joblib",
+            train_seconds=1.2,
+        )
+    )
+    assert ok.accepted is True
+
+    snap = stub.GetSnapshot(pipelines_pb2.Empty())
+    assert snap.reassigned == 1
+    assert snap.duplicates_discarded == 1
+    assert snap.done == 1
