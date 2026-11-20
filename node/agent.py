@@ -213,8 +213,12 @@ class NodeAgent:
                 simulate_slow=self.simulate_slow,
             )
             self._report_result(job, True, resultado)
-            log.info("Trabajo %s terminado%s", job.job_id,
-                     " (ya existía)" if resultado.get("duplicate") else "")
+            nota = ""
+            if resultado.get("late"):
+                nota = " (resultado tardío, reportado para que el coordinador lo descarte)"
+            elif resultado.get("duplicate"):
+                nota = " (ya existía)"
+            log.info("Trabajo %s terminado%s", job.job_id, nota)
         except JobCancelled:
             log.info("Trabajo %s abortado; no se reporta", job.job_id)
         except Exception as error:
