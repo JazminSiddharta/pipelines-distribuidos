@@ -188,3 +188,18 @@ def test_limpia_temporales_si_el_resultado_ya_existia(tmp_path):
                pipeline_loader=lambda _t: (_ for _ in ()).throw(AssertionError("no re-entrenar")))
     assert r["duplicate"]
     assert carpetas(tmp_path) == ["job_abc"]
+
+
+def test_nodo_tardio_no_borra_la_temporal_del_relevo(tmp_path):
+    """Bug real visto en T5: el nodo lento (intento 1) publicó tarde y borró la
+    carpeta donde el relevo (intento 2) seguía entrenando."""
+    del_relevo = tmp_path / "results" / "job_abc.tmp-chaos-relevo-2"
+    del_relevo.mkdir(parents=True)
+    correr(tmp_path, attempt=1, node_id="chaos-lento", pipeline_loader=pipeline_falso())
+    assert carpetas(tmp_path) == ["job_abc", "job_abc.tmp-chaos-relevo-2"]
+
+
+def test_intento_con_guiones_en_el_node_id():
+    from node.runner import _intento_de
+    assert _intento_de("job_a.tmp-chaos-lento-3", "job_a.tmp-") == 3
+    assert _intento_de("job_a.tmp-raro", "job_a.tmp-") is None

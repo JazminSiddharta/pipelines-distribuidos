@@ -17,9 +17,9 @@ Flujo de run_job():
      reportarlo: el coordinador lo descarta como obsoleto (prueba T5,
      duplicates_discarded >= 1).
   6. Al publicar (o al encontrar ya publicado) el resultado, se borran las
-     carpetas .tmp- de ESE job_id que dejaron otros nodos o intentos (p. ej.
-     un nodo muerto con docker kill no alcanza a limpiar las suyas). Con el
-     resultado final ya en su lugar, esas temporales solo son basura (T3).
+     carpetas .tmp- de ESE job_id de intentos ANTERIORES (p. ej. un nodo
+     muerto con docker kill no alcanza a limpiar la suya). Nunca las de
+     intentos posteriores: otro nodo puede seguir entrenando ahí (T3).
   7. Si existe checkpoints/<job_id>/ckpt.pt, el trabajo se está retomando:
      se registra "resumiendo desde epoca N" con el job_id (prueba T7).
 
@@ -71,8 +71,21 @@ def _borrar(ruta):
     shutil.rmtree(ruta, ignore_errors=True)
 
 
-def limpiar_temporales(results_dir, job_id):
-    """Borra results/<job_id>.tmp-* huérfanas. Solo se llama con el resultado final publicado."""
+def _intento_de(nombre, prefijo):
+    """'job_x.tmp-chaos-lento-3' -> 3 (el node_id puede traer guiones). None si no se entiende."""
+    resto = nombre[len(prefijo):]
+    _, _, intento = resto.rpartition("-")
+    return int(intento) if intento.isdigit() else None
+
+
+def limpiar_temporales(results_dir, job_id, attempt):
+    """Borra results/<job_id>.tmp-*-<k> con k < attempt.
+
+    Solo se llama con el resultado final ya publicado. Se limitan a intentos
+    ANTERIORES porque esos nodos ya perdieron el trabajo (murieron o el
+    coordinador se los quitó). Un intento posterior puede seguir entrenando en
+    otro nodo: si un nodo tardío borrara esa carpeta, ese nodo fallaría.
+    """
     prefijo = f"{job_id}.tmp-"
     borradas = []
     try:
@@ -80,11 +93,14 @@ def limpiar_temporales(results_dir, job_id):
     except FileNotFoundError:
         return borradas
     for nombre in nombres:
-        if nombre.startswith(prefijo):
+        if not nombre.startswith(prefijo):
+            continue
+        k = _intento_de(nombre, prefijo)
+        if k is not None and k < int(attempt):
             _borrar(os.path.join(results_dir, nombre))
             borradas.append(nombre)
     if borradas:
-        log.info("%s: limpiadas %d carpetas temporales huérfanas: %s",
+        log.info("%s: limpiadas %d carpetas temporales de intentos anteriores: %s",
                  job_id, len(borradas), ", ".join(sorted(borradas)))
     return borradas
 
@@ -112,7 +128,7 @@ def run_job(job_id, model_type, config, seed, attempt, *, node_id,
 
     if os.path.isdir(final_dir):
         log.info("%s ya tiene resultado publicado; no se re-entrena", job_id)
-        limpiar_temporales(results_dir, job_id)
+        limpiar_temporales(results_dir, job_id, attempt)
         metrics, model_path = _leer_resultado(final_dir)
         return {
             "metrics": metrics,
@@ -187,7 +203,7 @@ def run_job(job_id, model_type, config, seed, attempt, *, node_id,
         _borrar(tmp_dir)
         duplicate = True
 
-    limpiar_temporales(results_dir, job_id)
+    limpiar_temporales(results_dir, job_id, attempt)
     metrics, model_path = _leer_resultado(final_dir)
     return {
         "metrics": metrics,
