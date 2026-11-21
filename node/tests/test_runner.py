@@ -203,3 +203,60 @@ def test_intento_con_guiones_en_el_node_id():
     from node.runner import _intento_de
     assert _intento_de("job_a.tmp-chaos-lento-3", "job_a.tmp-") == 3
     assert _intento_de("job_a.tmp-raro", "job_a.tmp-") is None
+
+
+# ------------------------------------------------ ejecución en proceso hijo
+import multiprocessing
+import time as _time
+
+MODULO_FALSO = "node.tests.pipeline_falso"
+
+
+def correr_en_proceso(tmp_path, config, **kw):
+    return run_job(
+        "job_proc", "lineal", config, 42, kw.pop("attempt", 1),
+        node_id="node1",
+        data_dir=str(tmp_path / "data"),
+        results_dir=str(tmp_path / "results"),
+        checkpoint_dir=str(tmp_path / "checkpoints"),
+        pipeline_module=MODULO_FALSO,
+        **kw,
+    )
+
+
+def test_proceso_hijo_entrena_y_publica(tmp_path):
+    progreso = []
+    r = correr_en_proceso(tmp_path, {"epochs": 2},
+                          progress_cb=lambda e, t, l: progreso.append(e))
+    assert r["metrics"]["rmse_val"] == 3.3
+    assert r["metrics"]["pid"] != os.getpid()  # de verdad corrió en otro proceso
+    assert progreso == [1, 2]
+    assert carpetas(tmp_path) == ["job_proc"]
+    assert multiprocessing.active_children() == []
+
+
+def test_cancelar_mata_el_proceso_a_mitad_de_epoca(tmp_path):
+    """Lo que vio Ángeles: un Lasso de ~100 s cancelado seguía comiendo CPU.
+    Ahora se mata el proceso aunque esté dentro de una época larga."""
+    evento = threading.Event()
+    threading.Timer(0.5, evento.set).start()
+    inicio = _time.time()
+    with pytest.raises(JobCancelled):
+        correr_en_proceso(tmp_path, {"epochs": 1, "dormir_s": 60}, cancel_event=evento)
+    assert _time.time() - inicio < 15  # no esperó los 60 s
+    assert multiprocessing.active_children() == []  # el hijo ya no existe
+    assert carpetas(tmp_path) == []  # sin .tmp- de basura
+
+
+def test_error_del_pipeline_en_el_hijo(tmp_path):
+    with pytest.raises(RuntimeError, match="pipeline roto a propósito"):
+        correr_en_proceso(tmp_path, {"fallar": True})
+    assert carpetas(tmp_path) == []
+    assert multiprocessing.active_children() == []
+
+
+def test_hijo_que_muere_sin_resultado(tmp_path):
+    """Como un OOM-kill de Docker: el proceso desaparece sin avisar."""
+    with pytest.raises(RuntimeError, match="código 3"):
+        correr_en_proceso(tmp_path, {"salir": 3})
+    assert carpetas(tmp_path) == []

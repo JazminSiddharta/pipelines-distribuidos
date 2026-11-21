@@ -268,3 +268,31 @@ def test_resultado_tardio_se_reporta_igual(tmp_path):
     esperar_hilos(a)
     assert [r.job_id for r in stub.calls["ReportResult"]] == ["job_lento"]
     assert a.bulkhead.free_slots()["lineal"] == 4
+
+
+def test_dos_intentos_del_mismo_trabajo_no_se_pisan(tmp_path):
+    """Visto por Ángeles: intento 2 y 3 del mismo job_id en el mismo nodo.
+    Al llegar el intento 3 se cancela el 2; el 3 sigue y se reporta."""
+    liberar = threading.Event()
+    cancelados = []
+
+    def runner_bloqueado(job_id, model_type, config, seed, attempt, *, cancel_event=None, **kw):
+        if cancel_event.wait(5) and not liberar.is_set():
+            cancelados.append(attempt)
+            raise JobCancelled()
+        return runner_ok(job_id, model_type, config, seed, attempt, **kw)
+
+    stub = StubFalso(jobs=[job("job_x", attempt=2), job("job_x", attempt=3)])
+    a = agente(stub, tmp_path, runner=runner_bloqueado)
+    a.register()
+    assert a.pull_once()            # intento 2
+    assert a.pull_once()            # intento 3 -> cancela el 2
+    assert esperar(lambda: cancelados == [2], 3)
+    assert a.running_job_ids() == ["job_x"]  # el heartbeat lo manda una sola vez
+    liberar.set()
+    with a._lock:
+        evento3 = a._running[("job_x", 3)]
+    evento3.set()  # deja terminar al intento 3
+    esperar_hilos(a)
+    assert [(r.job_id, r.attempt) for r in stub.calls["ReportResult"]] == [("job_x", 3)]
+    assert a.bulkhead.free_slots()["lineal"] == 4

@@ -54,7 +54,7 @@ class NodeAgent:
         self.stop_event = threading.Event()
         self.registered = threading.Event()
         self._lock = threading.Lock()
-        self._running = {}  # job_id -> threading.Event de cancelación
+        self._running = {}  # (job_id, attempt) -> threading.Event de cancelación
         self._threads = []
 
     # ------------------------------------------------------------- utilidades
@@ -63,7 +63,7 @@ class NodeAgent:
 
     def running_job_ids(self):
         with self._lock:
-            return sorted(self._running)
+            return sorted({job_id for job_id, _ in self._running})
 
     def _write_ready(self):
         if not self.ready_file:
@@ -121,12 +121,15 @@ class NodeAgent:
                 log.exception("Error inesperado en heartbeat")
             self.stop_event.wait(self.heartbeat_s)
 
-    def cancel(self, job_id):
+    def cancel(self, job_id, menor_que=None, motivo="reasignado por el coordinador"):
+        """Cancela los intentos locales de job_id (solo los < menor_que si se indica)."""
         with self._lock:
-            evento = self._running.get(job_id)
-        if evento is not None and not evento.is_set():
-            log.warning("Cancelando %s (reasignado por el coordinador)", job_id)
-            evento.set()
+            objetivo = [(clave, ev) for clave, ev in self._running.items()
+                        if clave[0] == job_id and (menor_que is None or clave[1] < menor_que)]
+        for (jid, intento), evento in objetivo:
+            if not evento.is_set():
+                log.warning("Cancelando %s intento %s (%s)", jid, intento, motivo)
+                evento.set()
 
     # ------------------------------------------------------------------- pull
     def pull_once(self):
@@ -157,9 +160,12 @@ class NodeAgent:
             # coordinador lo reasignará por timeout.
             log.error("Sin lugar para %s (%s); se ignora", job.job_id, job.model_type)
             return False
+        # Si el coordinador nos da un intento NUEVO de un trabajo que aún corre aquí,
+        # el intento viejo ya no vale: se mata para no pisarse ni gastar CPU.
+        self.cancel(job.job_id, menor_que=job.attempt, motivo=f"llegó el intento {job.attempt}")
         evento = threading.Event()
         with self._lock:
-            self._running[job.job_id] = evento
+            self._running[(job.job_id, job.attempt)] = evento
         hilo = threading.Thread(target=self._execute, args=(job, evento),
                                 name=f"job-{job.job_id}", daemon=True)
         self._threads.append(hilo)
@@ -226,7 +232,7 @@ class NodeAgent:
             self._report_result(job, False, error=f"{type(error).__name__}: {error}")
         finally:
             with self._lock:
-                self._running.pop(job.job_id, None)
+                self._running.pop((job.job_id, job.attempt), None)
             self.bulkhead.release(job.model_type)
 
     # ------------------------------------------------------------ ciclo vida
