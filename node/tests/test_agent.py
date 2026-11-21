@@ -251,3 +251,20 @@ def test_contra_coordinador_falso_grpc(tmp_path):
         channel.close()
         server.stop(0)
     assert not (tmp_path / "node_ready").exists()
+
+
+def test_resultado_tardio_se_reporta_igual(tmp_path):
+    """T5: el nodo lento reporta su resultado aunque lo hayan reasignado;
+    el coordinador es quien lo descarta (duplicates_discarded)."""
+    def runner_tardio(*args, **kw):
+        r = runner_ok(*args, **kw)
+        r["late"] = True
+        return r
+
+    stub = StubFalso(jobs=[job("job_lento")])
+    a = agente(stub, tmp_path, runner=runner_tardio)
+    a.register()
+    a.pull_once()
+    esperar_hilos(a)
+    assert [r.job_id for r in stub.calls["ReportResult"]] == ["job_lento"]
+    assert a.bulkhead.free_slots()["lineal"] == 4

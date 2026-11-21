@@ -100,13 +100,48 @@ def test_cancelacion_aborta_y_limpia(tmp_path):
     assert carpetas(tmp_path) == []
 
 
-def test_simulate_slow_se_puede_cancelar(tmp_path):
+def test_simulate_slow_cancelado_reporta_resultado_tardio(tmp_path):
+    """T5: si el coordinador reasigna mientras el nodo lento espera, el
+    resultado ya existe: se publica y se marca late=True para reportarlo."""
     evento = threading.Event()
     threading.Timer(0.2, evento.set).start()
-    with pytest.raises(JobCancelled):
-        correr(tmp_path, cancel_event=evento, simulate_slow=30,
+    r = correr(tmp_path, cancel_event=evento, simulate_slow=30,
                pipeline_loader=pipeline_falso())
-    assert carpetas(tmp_path) == []
+    assert r["late"] is True
+    assert r["metrics"]["rmse_val"] == 4.2
+    assert carpetas(tmp_path) == ["job_abc"]  # un solo resultado, sin .tmp-
+
+
+def test_simulate_slow_sin_cancelacion_no_es_tardio(tmp_path):
+    r = correr(tmp_path, simulate_slow=0.05, pipeline_loader=pipeline_falso())
+    assert r["late"] is False
+
+
+def test_log_resumiendo_desde_epoca(tmp_path, caplog):
+    """T7: con ckpt.pt previo, el nodo registra desde qué época retoma."""
+    ckpt = tmp_path / "checkpoints" / "job_abc"
+    ckpt.mkdir(parents=True)
+    (ckpt / "ckpt.pt").write_text("fake")
+
+    def run(config, seed, data_dir, out_dir, ckpt_dir, progress_cb=None):
+        for epoch in (5, 6):  # el pipeline ya retomó desde la época 4
+            progress_cb(epoch, 6, 0.1)
+        with open(os.path.join(out_dir, "metrics.json"), "w") as f:
+            json.dump({}, f)
+        return {}
+
+    with caplog.at_level("INFO", logger="node.runner"):
+        correr(tmp_path, attempt=2, node_id="node3", pipeline_loader=lambda _t: run)
+    texto = caplog.text
+    assert "checkpoint encontrado" in texto
+    assert "job_abc: resumiendo desde epoca 4 de 6 (intento 2, nodo node3)" in texto
+    assert texto.count("resumiendo desde epoca") == 1
+
+
+def test_sin_checkpoint_no_dice_resumiendo(tmp_path, caplog):
+    with caplog.at_level("INFO", logger="node.runner"):
+        correr(tmp_path, pipeline_loader=pipeline_falso())
+    assert "resumiendo" not in caplog.text
 
 
 def test_temporal_usa_nodo_e_intento(tmp_path):
@@ -120,3 +155,51 @@ def test_temporal_usa_nodo_e_intento(tmp_path):
 
     correr(tmp_path, attempt=3, node_id="node2", pipeline_loader=lambda _t: run)
     assert vistos == ["job_abc.tmp-node2-3"]
+
+
+def test_cancelacion_en_la_ultima_epoca_es_resultado_tardio(tmp_path):
+    """Lineal (1 época) o cualquier modelo cancelado justo al terminar: el
+    modelo ya existe, así que no se tira; se reporta como tardío."""
+    evento = threading.Event()
+    r = correr(tmp_path, cancel_event=evento,
+               pipeline_loader=pipeline_falso(epochs=3, cancelar_en=3, evento=evento))
+    assert r["late"] is True
+    assert carpetas(tmp_path) == ["job_abc"]
+
+
+def test_limpia_temporales_huerfanas_de_un_nodo_muerto(tmp_path):
+    """T3 con docker kill: node2 murió sin limpiar su .tmp-; al publicar el
+    resultado final, el nodo que lo retomó borra esa basura."""
+    resultados = tmp_path / "results"
+    huerfana = resultados / "job_abc.tmp-node2-1"
+    huerfana.mkdir(parents=True)
+    (huerfana / "a_medias.txt").write_text("x")
+    otra = resultados / "job_otro.tmp-node2-1"  # de otro trabajo: no se toca
+    otra.mkdir()
+
+    correr(tmp_path, attempt=2, node_id="node1", pipeline_loader=pipeline_falso())
+    assert carpetas(tmp_path) == ["job_abc", "job_otro.tmp-node2-1"]
+
+
+def test_limpia_temporales_si_el_resultado_ya_existia(tmp_path):
+    correr(tmp_path, pipeline_loader=pipeline_falso())
+    (tmp_path / "results" / "job_abc.tmp-node4-2").mkdir()
+    r = correr(tmp_path, attempt=3, node_id="node3",
+               pipeline_loader=lambda _t: (_ for _ in ()).throw(AssertionError("no re-entrenar")))
+    assert r["duplicate"]
+    assert carpetas(tmp_path) == ["job_abc"]
+
+
+def test_nodo_tardio_no_borra_la_temporal_del_relevo(tmp_path):
+    """Bug real visto en T5: el nodo lento (intento 1) publicó tarde y borró la
+    carpeta donde el relevo (intento 2) seguía entrenando."""
+    del_relevo = tmp_path / "results" / "job_abc.tmp-chaos-relevo-2"
+    del_relevo.mkdir(parents=True)
+    correr(tmp_path, attempt=1, node_id="chaos-lento", pipeline_loader=pipeline_falso())
+    assert carpetas(tmp_path) == ["job_abc", "job_abc.tmp-chaos-relevo-2"]
+
+
+def test_intento_con_guiones_en_el_node_id():
+    from node.runner import _intento_de
+    assert _intento_de("job_a.tmp-chaos-lento-3", "job_a.tmp-") == 3
+    assert _intento_de("job_a.tmp-raro", "job_a.tmp-") is None
