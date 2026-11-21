@@ -1,7 +1,7 @@
 {
   "model_type": "cnn",
   "grid_search": true,
-  "base_config": {"filters": 8, "learning_rate": 0.001, "epochs": 15, "image_size": 32},
+  "base_config": {"filters": 8, "learning_rate": 0.001, "epochs": 50, "image_size": 32},
   "grid": {"conv_layers": [2, 3]},
   "seed": 42,
   "experiment_id": "EXP-03"

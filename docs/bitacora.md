@@ -34,6 +34,6 @@ Cada experimento se envía con `python -m client.cli submit --file <archivo>.jso
 - ID: EXP-03 | archivo: `experiments/exp03_cnn_capas.json` | job_ids: _pendiente_
 - Hipótesis: 3 capas convolucionales mejoran la exactitud pero tardan más en entrenar.
 - Modelo y datos: CNN sobre recortes de imagen, 3 clases (vehiculo, peaton, otros).
-- Configuración: `conv_layers` en [2, 3], `filters` 8, `image_size` 32, `learning_rate` 0.001, `epochs` 15 (ajustar al valor calibrado en F3), semilla 42.
+- Configuración: `conv_layers` en [2, 3], `filters` 8, `image_size` 32, `learning_rate` 0.001, `epochs` 50, semilla 42.
 - Resultados: _pendiente_ (acc_val, acc_test, matriz de confusión, train_seconds, nodo)
 - Conclusión: _pendiente_
