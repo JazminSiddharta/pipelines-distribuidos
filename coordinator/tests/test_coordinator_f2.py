@@ -244,14 +244,14 @@ def test_timeout_scale_reassignment_and_late_result_discarded(grpc_f2_env, monke
         )
     )
     assert p1.has_job is True
-    assert p1.job.timeout_s == 3
+    assert p1.job.timeout_s == 9
     assert p1.job.attempt == 1
 
-    # Simulamos 4 s transcurridos (> 3.0 s escalado, pero < 60 s sin escalar)
+    # Simulamos 10 s transcurridos (> 9.0 s escalado, pero < 180 s sin escalar)
     with db._lock, db._conn:
         db._conn.execute(
             "UPDATE jobs SET assigned_at = ? WHERE job_id = ?",
-            (time.time() - 4.0, job_id),
+            (time.time() - 10.0, job_id),
         )
 
     events = service.run_watchdog_tick()
