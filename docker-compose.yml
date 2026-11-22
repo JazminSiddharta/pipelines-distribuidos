@@ -16,7 +16,7 @@ x-node: &node
     OPENBLAS_NUM_THREADS: "1"
     MKL_NUM_THREADS: "1"
   cpus: ${NODE_CPUS:-2.0}
-  mem_limit: ${NODE_MEM:-3g}
+  mem_limit: ${NODE_MEM:-1536m}
   volumes:
     - ./data:/data:ro
     - results:/results
