@@ -1,0 +1,246 @@
+﻿[
+    {
+        "job_id":  "job_987f457c98b41bce",
+        "status":  {
+                       "job_id":  "job_987f457c98b41bce",
+                       "state":  "DONE",
+                       "model_type":  "lineal",
+                       "config":  {
+                                      "alpha":  1,
+                                      "regularizer":  "ridge",
+                                      "scaler":  true
+                                  },
+                       "attempts":  1,
+                       "node_id":  "node3",
+                       "epoch":  1,
+                       "total_epochs":  1,
+                       "last_loss":  181398.13505939237,
+                       "request_id":  "req_b8de243f4f7f",
+                       "experiment_id":  "EXP-01"
+                   },
+        "result":  {
+                       "job_id":  "job_987f457c98b41bce",
+                       "state":  "DONE",
+                       "metrics":  {
+                                       "rmse_val":  141.875242,
+                                       "r2_val":  -0.556863,
+                                       "rmse_test":  196.158597,
+                                       "r2_test":  -0.690383,
+                                       "train_seconds":  0.798
+                                   },
+                       "model_path":  "/results/job_987f457c98b41bce/model.joblib",
+                       "train_seconds":  0.798,
+                       "node_id":  "node3"
+                   }
+    },
+    {
+        "job_id":  "job_7c5682be99aafc8d",
+        "status":  {
+                       "job_id":  "job_7c5682be99aafc8d",
+                       "state":  "DONE",
+                       "model_type":  "lineal",
+                       "config":  {
+                                      "alpha":  1,
+                                      "regularizer":  "ridge",
+                                      "scaler":  false
+                                  },
+                       "attempts":  1,
+                       "node_id":  "node3",
+                       "epoch":  1,
+                       "total_epochs":  1,
+                       "last_loss":  181398.14013567587,
+                       "request_id":  "req_b8de243f4f7f",
+                       "experiment_id":  "EXP-01"
+                   },
+        "result":  {
+                       "job_id":  "job_7c5682be99aafc8d",
+                       "state":  "DONE",
+                       "metrics":  {
+                                       "rmse_val":  141.870855,
+                                       "r2_val":  -0.556767,
+                                       "rmse_test":  196.128083,
+                                       "r2_test":  -0.689857,
+                                       "train_seconds":  0.82
+                                   },
+                       "model_path":  "/results/job_7c5682be99aafc8d/model.joblib",
+                       "train_seconds":  0.82,
+                       "node_id":  "node3"
+                   }
+    },
+    {
+        "job_id":  "job_aef6142a34cf6e8c",
+        "status":  {
+                       "job_id":  "job_aef6142a34cf6e8c",
+                       "state":  "DONE",
+                       "model_type":  "lineal",
+                       "config":  {
+                                      "alpha":  1,
+                                      "regularizer":  "ridge",
+                                      "scaler":  true,
+                                      "target":  "speed"
+                                  },
+                       "attempts":  1,
+                       "node_id":  "node4",
+                       "epoch":  1,
+                       "total_epochs":  1,
+                       "last_loss":  6.186567660495473,
+                       "request_id":  "req_a88bbf1ae061",
+                       "experiment_id":  "EXP-02"
+                   },
+        "result":  {
+                       "job_id":  "job_aef6142a34cf6e8c",
+                       "state":  "DONE",
+                       "metrics":  {
+                                       "rmse_val":  4.373944,
+                                       "r2_val":  0.127017,
+                                       "rmse_test":  2.881041,
+                                       "r2_test":  0.08644,
+                                       "train_seconds":  0.986
+                                   },
+                       "model_path":  "/results/job_aef6142a34cf6e8c/model.joblib",
+                       "train_seconds":  0.986,
+                       "node_id":  "node4"
+                   }
+    },
+    {
+        "job_id":  "job_c436123f762c8dda",
+        "status":  {
+                       "job_id":  "job_c436123f762c8dda",
+                       "state":  "DONE",
+                       "model_type":  "mlp",
+                       "config":  {
+                                      "epochs":  50,
+                                      "hidden_layers":  [
+                                                            64,
+                                                            32
+                                                        ],
+                                      "learning_rate":  0.001,
+                                      "scaler":  true,
+                                      "target":  "speed"
+                                  },
+                       "attempts":  1,
+                       "node_id":  "node1",
+                       "epoch":  50,
+                       "total_epochs":  50,
+                       "last_loss":  0.487003633697237,
+                       "request_id":  "req_8f00f46cebbe",
+                       "experiment_id":  "EXP-02"
+                   },
+        "result":  {
+                       "job_id":  "job_c436123f762c8dda",
+                       "state":  "DONE",
+                       "metrics":  {
+                                       "rmse_val":  4.359947,
+                                       "r2_val":  0.132595,
+                                       "rmse_test":  3.270906,
+                                       "r2_test":  -0.177537,
+                                       "train_seconds":  4.624
+                                   },
+                       "model_path":  "/results/job_c436123f762c8dda/model.pt",
+                       "train_seconds":  4.624,
+                       "node_id":  "node1"
+                   }
+    },
+    {
+        "job_id":  "job_d622729ac3b99398",
+        "status":  {
+                       "job_id":  "job_d622729ac3b99398",
+                       "state":  "DONE",
+                       "model_type":  "cnn",
+                       "config":  {
+                                      "conv_layers":  2,
+                                      "epochs":  50,
+                                      "filters":  8,
+                                      "image_size":  32,
+                                      "learning_rate":  0.001
+                                  },
+                       "attempts":  1,
+                       "node_id":  "node4",
+                       "epoch":  50,
+                       "total_epochs":  50,
+                       "last_loss":  0.5976117041013013,
+                       "request_id":  "req_0473355499b6",
+                       "experiment_id":  "EXP-03"
+                   },
+        "result":  {
+                       "job_id":  "job_d622729ac3b99398",
+                       "state":  "DONE",
+                       "metrics":  {
+                                       "acc_val":  0.790202,
+                                       "acc_test":  0.554662,
+                                       "confusion_matrix_test":  [
+                                                                     [
+                                                                         332,
+                                                                         5,
+                                                                         53
+                                                                     ],
+                                                                     [
+                                                                         183,
+                                                                         13,
+                                                                         36
+                                                                     ],
+                                                                     [
+                                                                         0,
+                                                                         0,
+                                                                         0
+                                                                     ]
+                                                                 ],
+                                       "train_seconds":  19.445
+                                   },
+                       "model_path":  "/results/job_d622729ac3b99398/model.pt",
+                       "train_seconds":  19.445,
+                       "node_id":  "node4"
+                   }
+    },
+    {
+        "job_id":  "job_564f76c85ba67a53",
+        "status":  {
+                       "job_id":  "job_564f76c85ba67a53",
+                       "state":  "DONE",
+                       "model_type":  "cnn",
+                       "config":  {
+                                      "conv_layers":  3,
+                                      "epochs":  50,
+                                      "filters":  8,
+                                      "image_size":  32,
+                                      "learning_rate":  0.001
+                                  },
+                       "attempts":  1,
+                       "node_id":  "node3",
+                       "epoch":  50,
+                       "total_epochs":  50,
+                       "last_loss":  0.5244365757835677,
+                       "request_id":  "req_0473355499b6",
+                       "experiment_id":  "EXP-03"
+                   },
+        "result":  {
+                       "job_id":  "job_564f76c85ba67a53",
+                       "state":  "DONE",
+                       "metrics":  {
+                                       "acc_val":  0.726305,
+                                       "acc_test":  0.602894,
+                                       "confusion_matrix_test":  [
+                                                                     [
+                                                                         321,
+                                                                         14,
+                                                                         55
+                                                                     ],
+                                                                     [
+                                                                         139,
+                                                                         54,
+                                                                         39
+                                                                     ],
+                                                                     [
+                                                                         0,
+                                                                         0,
+                                                                         0
+                                                                     ]
+                                                                 ],
+                                       "train_seconds":  21.163
+                                   },
+                       "model_path":  "/results/job_564f76c85ba67a53/model.pt",
+                       "train_seconds":  21.163,
+                       "node_id":  "node3"
+                   }
+    }
+]

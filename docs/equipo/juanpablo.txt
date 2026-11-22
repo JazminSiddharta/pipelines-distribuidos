@@ -1,1 +1,3 @@
 Juan Pablo - Cliente (CLI), dashboard y bitacora - rama juanpablo - Entorno OK
+
+F3 (22-nov): baseline oficial, T1, hallazgo de hilos, T2-T6 y EXP-01..03. Detalle en docs/equipo/juanpablo_f3.md

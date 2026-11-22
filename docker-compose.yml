@@ -12,6 +12,9 @@ x-node: &node
     NODE_READY_FILE: /tmp/node_ready
     FAKE_MODE: "${FAKE_MODE:-0}"
     SIMULATE_SLOW: "${SIMULATE_SLOW:-0}"
+    OMP_NUM_THREADS: "1"
+    OPENBLAS_NUM_THREADS: "1"
+    MKL_NUM_THREADS: "1"
   cpus: ${NODE_CPUS:-2.0}
   mem_limit: ${NODE_MEM:-3g}
   volumes:
