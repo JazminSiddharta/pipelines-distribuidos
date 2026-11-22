@@ -22,6 +22,11 @@ Flujo de run_job():
      intentos posteriores: otro nodo puede seguir entrenando ahí (T3).
   7. Si existe checkpoints/<job_id>/ckpt.pt, el trabajo se está retomando:
      se registra "resumiendo desde epoca N" con el job_id (prueba T7).
+  8. El entrenamiento corre en un PROCESO hijo (multiprocessing "spawn"). Al
+     cancelar se mata el proceso (terminate/kill): el CPU se libera al
+     instante, aunque el pipeline esté a la mitad de una época (p. ej. un
+     Lasso de 100 s). Con un hilo eso era imposible y el trabajo cancelado
+     seguía comiendo CPU y alentando a los siguientes.
 
 Los pipelines (pipelines/lineal.py, mlp.py, cnn.py) se cargan por nombre y
 deben cumplir la interfaz run(config, seed, data_dir, out_dir, ckpt_dir,
@@ -31,9 +36,12 @@ progress_cb) de la Sección 7.4.
 import importlib
 import json
 import logging
+import multiprocessing
 import os
+import queue
 import shutil
 import time
+import traceback
 
 log = logging.getLogger(__name__)
 
@@ -115,9 +123,78 @@ def _esperar_lento(segundos, cancel_event):
     return cancel_event.wait(segundos)
 
 
+POLL_S = 0.2           # cada cuánto revisa el proceso padre la cola y la cancelación
+GRACIA_TERMINATE_S = 3
+
+
+def _proceso_hijo(modulo, kwargs, cola):
+    """Corre dentro del proceso hijo: entrena y manda progreso/resultado por la cola."""
+    try:
+        run = importlib.import_module(modulo).run
+
+        def progreso(epoch, total_epochs, loss):
+            cola.put(("progreso", int(epoch), int(total_epochs), float(loss)))
+
+        metrics = run(progress_cb=progreso, **kwargs)
+        cola.put(("ok", metrics))
+    except BaseException as error:  # noqa: BLE001 - se reporta al padre
+        cola.put(("error", f"{type(error).__name__}: {error}", traceback.format_exc()))
+
+
+def _matar(proc):
+    if proc.is_alive():
+        proc.terminate()
+        proc.join(GRACIA_TERMINATE_S)
+    if proc.is_alive():
+        proc.kill()
+        proc.join(GRACIA_TERMINATE_S)
+
+
+def _entrenar_en_proceso(modulo, kwargs, progreso, cancel_event, nombre):
+    """Entrena en un proceso hijo. Si se cancela antes de la última época, lo mata."""
+    ctx = multiprocessing.get_context("spawn")  # spawn: seguro con gRPC y torch (no fork)
+    cola = ctx.Queue()
+    proc = ctx.Process(target=_proceso_hijo, args=(modulo, kwargs, cola), name=nombre)
+    proc.start()
+    ultima_epoca = False
+    try:
+        while True:
+            try:
+                msg = cola.get(timeout=POLL_S)
+            except queue.Empty:
+                if cancel_event is not None and cancel_event.is_set() and not ultima_epoca:
+                    raise JobCancelled()
+                if proc.is_alive():
+                    continue
+                try:  # el hijo pudo terminar justo después de escribir en la cola
+                    msg = cola.get(timeout=1.0)
+                except queue.Empty:
+                    raise RuntimeError(
+                        f"el proceso del pipeline terminó sin resultado (código {proc.exitcode})")
+            tipo = msg[0]
+            if tipo == "progreso":
+                _, epoch, total, loss = msg
+                ultima_epoca = epoch >= total
+                progreso(epoch, total, loss)  # puede lanzar JobCancelled
+            elif tipo == "ok":
+                return msg[1]
+            elif tipo == "error":
+                log.error("%s: el pipeline falló en el proceso hijo:\n%s", nombre, msg[2])
+                raise RuntimeError(msg[1])
+    except BaseException:
+        _matar(proc)
+        raise
+    finally:
+        proc.join(GRACIA_TERMINATE_S)
+        _matar(proc)
+        cola.cancel_join_thread()
+        cola.close()
+
+
 def run_job(job_id, model_type, config, seed, attempt, *, node_id,
             data_dir, results_dir, checkpoint_dir, progress_cb=None,
-            cancel_event=None, simulate_slow=0.0, pipeline_loader=load_pipeline):
+            cancel_event=None, simulate_slow=0.0, pipeline_loader=load_pipeline,
+            pipeline_module=None):
     """Ejecuta un trabajo y publica su resultado de forma atómica.
 
     Devuelve dict con: metrics, model_path, train_seconds, result_dir, duplicate.
@@ -165,16 +242,16 @@ def run_job(job_id, model_type, config, seed, attempt, *, node_id,
     try:
         if cancel_event is not None and cancel_event.is_set():
             raise JobCancelled()
-        run = pipeline_loader(model_type)
+        kwargs = {"config": config, "seed": seed, "data_dir": data_dir,
+                  "out_dir": tmp_dir, "ckpt_dir": ckpt_dir}
         inicio = time.perf_counter()
-        metrics = run(
-            config=config,
-            seed=seed,
-            data_dir=data_dir,
-            out_dir=tmp_dir,
-            ckpt_dir=ckpt_dir,
-            progress_cb=progreso,
-        )
+        if pipeline_module is None and pipeline_loader is not load_pipeline:
+            # Pruebas con pipelines falsos en memoria: mismo hilo, sin proceso.
+            metrics = pipeline_loader(model_type)(progress_cb=progreso, **kwargs)
+        else:
+            modulo = pipeline_module or f"pipelines.{model_type}"
+            metrics = _entrenar_en_proceso(modulo, kwargs, progreso, cancel_event,
+                                           nombre=f"{job_id}-i{attempt}")
         segundos = time.perf_counter() - inicio
         # SIMULATE_SLOW: retraso artificial antes de reportar (prueba T5).
         # El entrenamiento ya terminó: si llega la cancelación, se deja de
