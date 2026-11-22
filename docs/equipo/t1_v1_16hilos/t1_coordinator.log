@@ -1,0 +1,5 @@
+﻿coordinator-1  | 2026-11-22 14:17:22,104 [COORDINATOR] INFO: Coordinador gRPC escuchando en puerto 50051
+coordinator-1  | 2026-11-22 14:20:32,384 [COORDINATOR] WARNING: Watchdog evento=JOB_REASSIGNED node=node4 job=job_a391dc0b7871d4aa
+coordinator-1  | 2026-11-22 14:20:32,385 [COORDINATOR] WARNING: Watchdog evento=JOB_REASSIGNED node=node2 job=job_4bd58bb0fc21ed23
+coordinator-1  | 2026-11-22 14:23:33,508 [COORDINATOR] WARNING: Watchdog evento=JOB_REASSIGNED node=node1 job=job_a391dc0b7871d4aa
+coordinator-1  | 2026-11-22 14:23:33,509 [COORDINATOR] WARNING: Watchdog evento=JOB_REASSIGNED node=node1 job=job_4bd58bb0fc21ed23

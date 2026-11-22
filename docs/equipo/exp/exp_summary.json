@@ -1,0 +1,34 @@
+﻿{
+  "pending": 0,
+  "running": 0,
+  "done": 6,
+  "failed": 0,
+  "reassigned": 0,
+  "duplicates_discarded": 0,
+  "nodes": [
+    {
+      "node_id": "node1",
+      "state": "UP",
+      "breaker": "CLOSED",
+      "running_job_ids": []
+    },
+    {
+      "node_id": "node2",
+      "state": "UP",
+      "breaker": "CLOSED",
+      "running_job_ids": []
+    },
+    {
+      "node_id": "node3",
+      "state": "UP",
+      "breaker": "CLOSED",
+      "running_job_ids": []
+    },
+    {
+      "node_id": "node4",
+      "state": "UP",
+      "breaker": "CLOSED",
+      "running_job_ids": []
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+﻿coordinator-1  | 2026-11-22 17:51:59,751 [COORDINATOR] INFO: Coordinador gRPC escuchando en puerto 50051
+coordinator-1  | 2026-11-22 17:52:06,825 [COORDINATOR] INFO: Apagando Coordinador gRPC...
+coordinator-1  | 2026-11-22 17:52:08,128 [COORDINATOR] INFO: Recuperados 8 trabajos RUNNING -> PENDING tras reinicio
+coordinator-1  | 2026-11-22 17:52:08,134 [COORDINATOR] INFO: Coordinador gRPC escuchando en puerto 50051
