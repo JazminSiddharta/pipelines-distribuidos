@@ -8,6 +8,12 @@ Uso (desde la raíz del repo, con Docker Desktop abierto y el entorno activo):
     python -m tests.chaos coordinador   # T6 + T3: docker compose restart coordinator a mitad
     python -m tests.chaos lento         # T5: nodo lento, reasignación por timeout y resultado tardío descartado
     python -m tests.chaos repetido      # T2 + T3: reenviar la misma petición no duplica nada
+    python -m tests.chaos breaker       # T9: un nodo roto falla 3 veces -> breaker OPEN (DEGRADED)
+
+T7 (reanudación desde checkpoint) va dentro de "nodo" cuando el trabajo de node2 es
+MLP o CNN: se espera a que lleve --epocas-antes épocas, se mata node2 y se busca en el
+log de node1 la línea "resumiendo desde epoca N". Para T4+T7 oficial:
+    python -m tests.chaos nodo --file shared/examples/request_reference_cnn.json
 
 Opciones:
     --file RUTA     petición a enviar (se puede repetir). Por defecto el grid lineal;
@@ -15,6 +21,9 @@ Opciones:
     --limite SEG    tiempo máximo de espera (por defecto 900)
     --no-build      no reconstruir la imagen del nodo antes de empezar
     --timeout-scale solo 'lento': TIMEOUT_SCALE del coordinador (por defecto 0.5)
+    --epocas-antes  solo 'nodo': épocas que debe llevar un MLP/CNN antes del kill (default 2)
+    --evidencia DIR guarda en DIR (UTF-8) el resultado PASA/FALLA y los logs de
+                    coordinator, node1, node2 y los nodos extra de la prueba
 
 Antes de correrlo, detén cualquier nodo local (python -m node.main): si no,
 se registra en el coordinador de Docker y le roba trabajos a la prueba.
@@ -41,7 +50,34 @@ COMPOSE = ["docker", "compose"]
 POR_DEFECTO = ["shared/examples/request_lineal_grid.json"]
 NODO_LENTO = "chaos-lento"
 NODO_RELEVO = "chaos-relevo"
-CONTENEDORES_EXTRA = (NODO_LENTO, NODO_RELEVO)
+NODO_ROTO = "chaos-roto"
+CONTENEDORES_EXTRA = (NODO_LENTO, NODO_RELEVO, NODO_ROTO)
+EVIDENCIA = {"dir": None, "escenario": ""}
+
+
+def _guardar(nombre, texto):
+    if not EVIDENCIA["dir"]:
+        return
+    os.makedirs(EVIDENCIA["dir"], exist_ok=True)
+    ruta = os.path.join(EVIDENCIA["dir"], f"{EVIDENCIA['escenario']}_{nombre}")
+    with open(ruta, "w", encoding="utf-8", newline="\n") as f:  # LF también en Windows
+        f.write(texto)
+    print(f"  evidencia: {ruta}")
+
+
+def logs_de(servicio=None, contenedor=None):
+    if contenedor:
+        r = subprocess.run(["docker", "logs", contenedor], text=True, capture_output=True,
+                           encoding="utf-8", errors="replace")
+    else:
+        r = subprocess.run(COMPOSE + ["logs", "--no-color", "--no-log-prefix", servicio],
+                           text=True, capture_output=True, encoding="utf-8", errors="replace")
+    return (r.stdout or "") + (r.stderr or "")
+
+
+def guardar_logs_compose(*servicios):
+    for servicio in servicios:
+        _guardar(f"{servicio}.log", logs_de(servicio))
 
 
 # --------------------------------------------------------------- utilidades
@@ -119,7 +155,15 @@ def resultados_en_docker(servicio="node1", contenedor=None):
     return salida.splitlines()
 
 
-def quitar_extras():
+def quitar_extras(mostrar_logs=False):
+    for nombre in CONTENEDORES_EXTRA:
+        texto = logs_de(contenedor=nombre).strip()
+        if not texto or "No such container" in texto:
+            continue
+        _guardar(f"{nombre}.log", texto + "\n")
+        if mostrar_logs:
+            ultimas = "\n".join(texto.splitlines()[-40:])
+            print(f"\n----- últimos logs de {nombre} -----\n{ultimas}")
     subprocess.run(["docker", "rm", "-f", *CONTENEDORES_EXTRA], capture_output=True)
 
 
@@ -201,23 +245,44 @@ def escenario_nodo(args):
     inicio = time.time()
     _, job_ids = enviar_todo(coord, args.file)
 
-    print("Esperando que node2 tenga un trabajo RUNNING para matarlo en ese instante...")
+    print("Esperando que node2 tenga un trabajo RUNNING para matarlo...")
 
     def victima_en_curso():
-        for j in coord.trabajos():
-            if j.state == "RUNNING" and j.node_id == "node2":
-                return j.job_id
+        en_node2 = [j for j in coord.trabajos() if j.state == "RUNNING" and j.node_id == "node2"]
+        if not en_node2:
+            return None
+        # Para T7 se prefiere un MLP/CNN (tienen checkpoint por época).
+        con_ckpt = [j for j in en_node2 if j.model_type in ("mlp", "cnn")]
+        if not con_ckpt or args.epocas_antes <= 0:
+            return en_node2[0]
+        listos = [j for j in con_ckpt if j.epoch >= args.epocas_antes]
+        return listos[0] if listos else None
 
-    victima = esperar(victima_en_curso, "un trabajo corriendo en node2", 180, cada_s=0.1)
+    limite_kill = 900 if args.epocas_antes > 0 else 180
+    if args.epocas_antes > 0:
+        print(f"  (si es MLP/CNN, se espera a que lleve {args.epocas_antes} épocas para que haya checkpoint)")
+    v0 = esperar(victima_en_curso, "un trabajo listo para matar en node2", limite_kill, cada_s=0.2)
+    victima, tipo, epoca = v0.job_id, v0.model_type, v0.epoch
     compose("kill", "node2")
-    print(f"node2 muerto (docker kill) con {victima} en curso")
+    print(f"node2 muerto (docker kill) con {victima} ({tipo}, época {epoca}) en curso")
 
     esperar_fin(coord, job_ids, args.limite)
+    guardar_logs_compose("coordinator", "node1", "node2")
     jobs, s, checks = checks_comunes(coord, job_ids)
     v = next((j for j in jobs if j.job_id == victima), None)
     checks["T4: node2 detectado como DOWN"] = s["nodos"].get("node2") == "DOWN"
     checks["T4: reassigned >= 1"] = s["reassigned"] >= 1
     checks["T4: el trabajo de node2 se retomó (attempts >= 2)"] = bool(v) and v.attempts >= 2
+    if tipo in ("mlp", "cnn") and epoca >= 1:
+        lineas = [l for l in logs_de("node1").splitlines()
+                  if victima in l and ("resumiendo desde epoca" in l or "checkpoint encontrado" in l)]
+        for l in lineas:
+            print(f"  node1: {l.strip()}")
+        checks[f"T7: node1 retomó {victima} desde checkpoint ('resumiendo desde epoca')"] = any(
+            "resumiendo desde epoca" in l for l in lineas)
+    else:
+        print("  T7 no aplica: el trabajo matado no era MLP/CNN con épocas "
+              "(usa --file shared/examples/request_reference_cnn.json)")
     return inicio, s, checks, (
         "Si solo falla 'attempts >= 2', node2 alcanzó a terminar antes de morir: corre otra vez.")
 
@@ -245,6 +310,7 @@ def escenario_coordinador(args):
                 "node1 y node2 en UP", 30)
     except SystemExit:
         pass  # se reporta como FALLA abajo
+    guardar_logs_compose("coordinator", "node1", "node2")
     jobs, s, checks = checks_comunes(coord, job_ids)
     checks["T6: no se perdió ningún DONE con el reinicio"] = despues["done"] >= antes["done"]
     checks["T6: node1 y node2 siguen UP (re-registro)"] = (
@@ -288,6 +354,7 @@ def escenario_lento(args):
                 "duplicates_discarded >= 1", 120, cada_s=2)
     except SystemExit:
         pass  # se reporta como FALLA abajo
+    guardar_logs_compose("coordinator")
     jobs, s, checks = checks_comunes(coord, job_ids, contenedor=NODO_RELEVO)
     de_victimas = [j for j in jobs if j.job_id in set(victimas)]
     checks["T5: reasignado por timeout (reassigned >= 1)"] = s["reassigned"] >= 1
@@ -295,7 +362,7 @@ def escenario_lento(args):
         len(de_victimas) == len(victimas)
         and all(j.attempts >= 2 and j.node_id == NODO_RELEVO for j in de_victimas))
     checks["T5: resultado tardío descartado (duplicates_discarded >= 1)"] = s["duplicates_discarded"] >= 1
-    quitar_extras()
+    quitar_extras(mostrar_logs=not all(checks.values()))
     return inicio, s, checks, ""
 
 
@@ -308,6 +375,7 @@ def escenario_repetido(args):
     esperar_fin(coord, job_ids, args.limite)
     print("Reenviando lo mismo con todo terminado...")
     _, job_ids_3, ya = coord.enviar(args.file[0])
+    guardar_logs_compose("coordinator", "node1", "node2")
     jobs, s, checks = checks_comunes(coord, job_ids)
     primero = [j for j in job_ids if j in set(job_ids_3)]
     checks["T2: mismos job_id al reenviar (SHA-256 determinista)"] = (
@@ -317,11 +385,43 @@ def escenario_repetido(args):
     return inicio, s, checks, ""
 
 
+def escenario_breaker(args):
+    """T9: un nodo que falla todo (DATA_DIR inexistente) abre su circuit breaker."""
+    coord = preparar(["coordinator"], not args.no_build)
+    print(f"Levantando el nodo roto '{NODO_ROTO}' (DATA_DIR=/no-existe)...")
+    compose("run", "-d", "--no-deps", "--name", NODO_ROTO,
+            "-e", "DATA_DIR=/no-existe", "-e", f"NODE_ID={NODO_ROTO}", "node2")
+    esperar(lambda: coord.snapshot()["nodos"].get(NODO_ROTO) == "UP",
+            "a que se registre el nodo roto", 180)
+    inicio = time.time()
+    _, job_ids = enviar_todo(coord, args.file)
+
+    def degradado():
+        s = coord.snapshot()
+        return s if s["nodos"].get(NODO_ROTO) == "DEGRADED" else None
+
+    visto = esperar(degradado, f"que {NODO_ROTO} pase a DEGRADED", 120, cada_s=0.2)
+    print(f"{NODO_ROTO} en DEGRADED (breaker OPEN) tras sus fallas. Levantando el nodo sano...")
+    compose("run", "-d", "--no-deps", "--name", NODO_RELEVO,
+            "-e", f"NODE_ID={NODO_RELEVO}", "node1")
+
+    esperar_fin(coord, job_ids, args.limite)
+    guardar_logs_compose("coordinator")
+    jobs, s, checks = checks_comunes(coord, job_ids, contenedor=NODO_RELEVO)
+    fallidos_antes = [j for j in jobs if j.attempts >= 2]
+    checks[f"T9: {NODO_ROTO} pasó a DEGRADED (circuit breaker OPEN)"] = bool(visto)
+    checks["T9: los trabajos que falló el nodo roto los terminó el sano"] = bool(fallidos_antes) and all(
+        j.state == "DONE" and j.node_id == NODO_RELEVO for j in fallidos_antes)
+    quitar_extras(mostrar_logs=not all(checks.values()))
+    return inicio, s, checks, ""
+
+
 ESCENARIOS = {
     "nodo": escenario_nodo,
     "coordinador": escenario_coordinador,
     "lento": escenario_lento,
     "repetido": escenario_repetido,
+    "breaker": escenario_breaker,
 }
 
 
@@ -333,19 +433,26 @@ def main(argv=None):
     ap.add_argument("--no-build", action="store_true")
     ap.add_argument("--timeout-scale", type=float, default=0.5,
                     help="solo para 'lento': escala de timeouts del coordinador")
+    ap.add_argument("--epocas-antes", type=int, default=2,
+                    help="solo para 'nodo': épocas de un MLP/CNN antes del docker kill (T7)")
+    ap.add_argument("--evidencia", help="carpeta donde guardar resultado y logs en UTF-8")
     args = ap.parse_args(argv)
     args.file = args.file or list(POR_DEFECTO)
 
+    EVIDENCIA["dir"], EVIDENCIA["escenario"] = args.evidencia, args.escenario
     inicio, s, checks, nota = ESCENARIOS[args.escenario](args)
-    print(f"\nEscenario '{args.escenario}' en {time.time() - inicio:.0f} s | "
-          f"done={s['done']} failed={s['failed']} reassigned={s['reassigned']} "
-          f"descartados={s['duplicates_discarded']} nodos={s['nodos']}")
-    for nombre, ok in checks.items():
-        print(("PASA  " if ok else "FALLA ") + nombre)
+    lineas = [f"Escenario '{args.escenario}' en {time.time() - inicio:.0f} s | "
+              f"done={s['done']} failed={s['failed']} reassigned={s['reassigned']} "
+              f"descartados={s['duplicates_discarded']} nodos={s['nodos']}"]
+    lineas += [("PASA  " if ok else "FALLA ") + nombre for nombre, ok in checks.items()]
     todo_ok = all(checks.values())
     if not todo_ok and nota:
-        print(nota)
-    print("CAOS OK" if todo_ok else "CAOS CON FALLAS")
+        lineas.append(nota)
+    lineas.append("CAOS OK" if todo_ok else "CAOS CON FALLAS")
+    reporte = "\n".join(lineas)
+    print("\n" + reporte)
+    _guardar("resultado.txt", f"Comando: python -m tests.chaos {' '.join(argv or sys.argv[1:])}\n"
+                              f"Fecha: {time.strftime('%Y-%m-%d %H:%M:%S')}\n\n{reporte}\n")
     return 0 if todo_ok else 1
 
 
