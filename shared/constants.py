@@ -8,7 +8,7 @@ IMAGE_SIZE_STORED = 64
 HEARTBEAT_INTERVAL_S = 2
 HEARTBEAT_MISSED_LIMIT = 3  # el nodo pasa a DOWN a los 6 s sin latido
 RPC_DEADLINE_S = 5
-JOB_TIMEOUT_S = {"lineal": 60, "mlp": 300, "cnn": 900}
+JOB_TIMEOUT_S = {"lineal": 180, "mlp": 600, "cnn": 900}
 MAX_ATTEMPTS = 3
 
 RETRY_MAX = 5

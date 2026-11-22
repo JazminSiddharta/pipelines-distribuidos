@@ -1,0 +1,8 @@
+{
+  "model_type": "lineal",
+  "grid_search": false,
+  "base_config": {"regularizer": "ridge", "alpha": 1, "scaler": true, "target": "speed"},
+  "grid": {},
+  "seed": 42,
+  "experiment_id": "EXP-02"
+}
