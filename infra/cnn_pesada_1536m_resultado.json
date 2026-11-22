@@ -1,0 +1,29 @@
+﻿{
+  "job_id": "job_b811c687deefa929",
+  "state": "DONE",
+  "metrics": {
+    "acc_val": 0.822151,
+    "acc_test": 0.590032,
+    "confusion_matrix_test": [
+      [
+        344,
+        11,
+        35
+      ],
+      [
+        190,
+        23,
+        19
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    "train_seconds": 185.082
+  },
+  "model_path": "/results/job_b811c687deefa929/model.pt",
+  "train_seconds": 185.082,
+  "node_id": "node1"
+}
