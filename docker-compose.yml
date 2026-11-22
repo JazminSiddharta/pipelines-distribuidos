@@ -13,7 +13,7 @@ x-node: &node
     FAKE_MODE: "${FAKE_MODE:-0}"
     SIMULATE_SLOW: "${SIMULATE_SLOW:-0}"
   cpus: ${NODE_CPUS:-2.0}
-  mem_limit: ${NODE_MEM:-3g}
+  mem_limit: ${NODE_MEM:-1536m}
   volumes:
     - ./data:/data:ro
     - results:/results
