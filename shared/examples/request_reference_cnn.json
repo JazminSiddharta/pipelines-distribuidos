@@ -1,0 +1,12 @@
+{
+  "model_type": "cnn",
+  "grid_search": true,
+  "base_config": {"epochs": 50, "conv_layers": 2},
+  "grid": {
+    "filters": [8, 16],
+    "learning_rate": [0.001, 0.01],
+    "image_size": [32, 64]
+  },
+  "seed": 42,
+  "experiment_id": "REF-CNN"
+}
