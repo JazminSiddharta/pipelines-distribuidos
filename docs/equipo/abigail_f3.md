@@ -60,10 +60,15 @@ Verificacion local: conv_layers=3 con image_size=32 corre sin errores (32->16->8
 
 ## 4. Revision de metricas baseline vs distribuido
 
-[Pendiente: salida de python -m benchmark.compare_metrics (esperado: METRICAS OK 34/34).]
-Resultado oficial: T_seq = 609.0 s, T_par (4 nodos) = 217.3 s, speedup 2.80x, 34 DONE,
-0 FAILED. Los mismos job_id dan metricas identicas en ejecucion secuencial y
-distribuida (determinismo).
+Comparacion de metricas: Juan Pablo repitio T1 en el cluster (4 nodos) y exporto los
+34 resultados con GetResult (docs/equipo/t1_metricas/t1_metricas.json). Al compararlos
+contra baseline_oficial/summary.json, los 34 job_id dan metricas identicas (0
+diferencias). Esto confirma el determinismo de los tres pipelines. Como los
+metrics.json de la corrida T1 original se borraron al limpiar volumenes para T2-T6,
+no se uso un re-run propio. Nota: python -m benchmark.compare_metrics aun no esta en
+main, por lo que la comparacion se hizo directamente sobre los JSON.
+Reanudacion (T7): el log muestra "resumiendo desde epoca 10 de 50" tras matar node2,
+con lo que el checkpoint de los pipelines funciona dentro del sistema.
 
 ## 5. Hallazgos para el reporte
 
