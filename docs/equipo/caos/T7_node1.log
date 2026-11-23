@@ -1,0 +1,22 @@
+﻿node1-1  | 2026-11-23 01:58:40,777 INFO [MainThread] Iniciando nodo node1 -> coordinator:50051
+node1-1  | 2026-11-23 01:58:41,127 INFO [heartbeat] Nodo node1 registrado
+node1-1  | 2026-11-23 01:58:44,135 INFO [MainThread] Trabajo job_15a9fab2eac529af (cnn) asignado, intento 1
+node1-1  | 2026-11-23 01:59:15,824 INFO [job-job_15a9fab2eac529af] Trabajo job_15a9fab2eac529af terminado
+node1-1  | 2026-11-23 01:59:16,475 INFO [MainThread] Trabajo job_550297ed029c40dd (cnn) asignado, intento 1
+node1-1  | 2026-11-23 02:00:07,061 INFO [job-job_550297ed029c40dd] Trabajo job_550297ed029c40dd terminado
+node1-1  | 2026-11-23 02:00:07,905 INFO [MainThread] Trabajo job_5ce6ea373405f0a0 (cnn) asignado, intento 1
+node1-1  | 2026-11-23 02:01:24,140 INFO [job-job_5ce6ea373405f0a0] Trabajo job_5ce6ea373405f0a0 terminado
+node1-1  | 2026-11-23 02:01:24,267 INFO [MainThread] Trabajo job_b77f584cd82ffcb6 (cnn) asignado, intento 1
+node1-1  | 2026-11-23 02:02:42,503 INFO [job-job_b77f584cd82ffcb6] Trabajo job_b77f584cd82ffcb6 terminado
+node1-1  | 2026-11-23 02:02:42,567 INFO [MainThread] Trabajo job_b811c687deefa929 (cnn) asignado, intento 1
+node1-1  | 2026-11-23 02:05:11,150 INFO [job-job_b811c687deefa929] Trabajo job_b811c687deefa929 terminado
+node1-1  | 2026-11-23 02:05:11,184 INFO [MainThread] Trabajo job_d622729ac3b99398 (cnn) asignado, intento 1
+node1-1  | 2026-11-23 02:05:35,743 INFO [job-job_d622729ac3b99398] Trabajo job_d622729ac3b99398 terminado
+node1-1  | 2026-11-23 02:05:36,520 INFO [MainThread] Trabajo job_f9ba720beea177c2 (cnn) asignado, intento 1
+node1-1  | 2026-11-23 02:06:19,181 INFO [job-job_f9ba720beea177c2] Trabajo job_f9ba720beea177c2 terminado
+node1-1  | 2026-11-23 02:06:19,687 INFO [MainThread] Trabajo job_24d9fdf9be398e6b (cnn) asignado, intento 2
+node1-1  | 2026-11-23 02:06:19,688 INFO [job-job_24d9fdf9be398e6b] job_24d9fdf9be398e6b (intento 2): checkpoint encontrado en /checkpoints/job_24d9fdf9be398e6b; se retoma el entrenamiento
+node1-1  | resumiendo desde epoca 10
+node1-1  | 2026-11-23 02:06:27,573 INFO [job-job_24d9fdf9be398e6b] job_24d9fdf9be398e6b: resumiendo desde epoca 10 de 50 (intento 2, nodo node1)
+node1-1  | 2026-11-23 02:08:30,300 INFO [job-job_24d9fdf9be398e6b] job_24d9fdf9be398e6b: limpiadas 1 carpetas temporales de intentos anteriores: job_24d9fdf9be398e6b.tmp-node2-1
+node1-1  | 2026-11-23 02:08:30,307 INFO [job-job_24d9fdf9be398e6b] Trabajo job_24d9fdf9be398e6b terminado

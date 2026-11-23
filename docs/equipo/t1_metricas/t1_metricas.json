@@ -1,0 +1,884 @@
+﻿[
+    {
+        "job_id":  "job_0c389e3bc21ec214",
+        "model_type":  "lineal",
+        "config":  {
+                       "alpha":  0.01,
+                       "regularizer":  "ridge",
+                       "scaler":  true
+                   },
+        "attempts":  1,
+        "node_id":  "node3",
+        "state":  "DONE",
+        "metrics":  {
+                        "rmse_val":  141.886564,
+                        "r2_val":  -0.557112,
+                        "rmse_test":  196.188216,
+                        "r2_test":  -0.690893,
+                        "train_seconds":  11.462
+                    },
+        "train_seconds":  11.462
+    },
+    {
+        "job_id":  "job_82606ef82aa71971",
+        "model_type":  "lineal",
+        "config":  {
+                       "alpha":  0.1,
+                       "regularizer":  "ridge",
+                       "scaler":  true
+                   },
+        "attempts":  1,
+        "node_id":  "node1",
+        "state":  "DONE",
+        "metrics":  {
+                        "rmse_val":  141.885534,
+                        "r2_val":  -0.557089,
+                        "rmse_test":  196.185522,
+                        "r2_test":  -0.690847,
+                        "train_seconds":  12.105
+                    },
+        "train_seconds":  12.105
+    },
+    {
+        "job_id":  "job_987f457c98b41bce",
+        "model_type":  "lineal",
+        "config":  {
+                       "alpha":  1,
+                       "regularizer":  "ridge",
+                       "scaler":  true
+                   },
+        "attempts":  1,
+        "node_id":  "node3",
+        "state":  "DONE",
+        "metrics":  {
+                        "rmse_val":  141.875242,
+                        "r2_val":  -0.556863,
+                        "rmse_test":  196.158597,
+                        "r2_test":  -0.690383,
+                        "train_seconds":  11.889
+                    },
+        "train_seconds":  11.889
+    },
+    {
+        "job_id":  "job_07280fa561f94cc9",
+        "model_type":  "lineal",
+        "config":  {
+                       "alpha":  10,
+                       "regularizer":  "ridge",
+                       "scaler":  true
+                   },
+        "attempts":  1,
+        "node_id":  "node4",
+        "state":  "DONE",
+        "metrics":  {
+                        "rmse_val":  141.773081,
+                        "r2_val":  -0.554622,
+                        "rmse_test":  195.891746,
+                        "r2_test":  -0.685787,
+                        "train_seconds":  12.49
+                    },
+        "train_seconds":  12.49
+    },
+    {
+        "job_id":  "job_a391dc0b7871d4aa",
+        "model_type":  "lineal",
+        "config":  {
+                       "alpha":  0.01,
+                       "regularizer":  "lasso",
+                       "scaler":  true
+                   },
+        "attempts":  1,
+        "node_id":  "node2",
+        "state":  "DONE",
+        "metrics":  {
+                        "rmse_val":  141.87035,
+                        "r2_val":  -0.556756,
+                        "rmse_test":  196.151741,
+                        "r2_test":  -0.690265,
+                        "train_seconds":  12.79
+                    },
+        "train_seconds":  12.79
+    },
+    {
+        "job_id":  "job_4bd58bb0fc21ed23",
+        "model_type":  "lineal",
+        "config":  {
+                       "alpha":  0.1,
+                       "regularizer":  "lasso",
+                       "scaler":  true
+                   },
+        "attempts":  1,
+        "node_id":  "node4",
+        "state":  "DONE",
+        "metrics":  {
+                        "rmse_val":  141.723902,
+                        "r2_val":  -0.553544,
+                        "rmse_test":  195.821319,
+                        "r2_test":  -0.684575,
+                        "train_seconds":  12.558
+                    },
+        "train_seconds":  12.558
+    },
+    {
+        "job_id":  "job_4b11dcb2b5dc876c",
+        "model_type":  "lineal",
+        "config":  {
+                       "alpha":  1,
+                       "regularizer":  "lasso",
+                       "scaler":  true
+                   },
+        "attempts":  1,
+        "node_id":  "node2",
+        "state":  "DONE",
+        "metrics":  {
+                        "rmse_val":  140.32142,
+                        "r2_val":  -0.522949,
+                        "rmse_test":  192.586211,
+                        "r2_test":  -0.629374,
+                        "train_seconds":  12.231
+                    },
+        "train_seconds":  12.231
+    },
+    {
+        "job_id":  "job_ccfe62457359a3ac",
+        "model_type":  "lineal",
+        "config":  {
+                       "alpha":  10,
+                       "regularizer":  "lasso",
+                       "scaler":  true
+                   },
+        "attempts":  1,
+        "node_id":  "node4",
+        "state":  "DONE",
+        "metrics":  {
+                        "rmse_val":  131.179286,
+                        "r2_val":  -0.330969,
+                        "rmse_test":  169.147717,
+                        "r2_test":  -0.256906,
+                        "train_seconds":  12.481
+                    },
+        "train_seconds":  12.481
+    },
+    {
+        "job_id":  "job_29e0f0310cb10d04",
+        "model_type":  "mlp",
+        "config":  {
+                       "epochs":  50,
+                       "hidden_layers":  [
+                                             32
+                                         ],
+                       "learning_rate":  0.0005,
+                       "scaler":  true
+                   },
+        "attempts":  1,
+        "node_id":  "node4",
+        "state":  "DONE",
+        "metrics":  {
+                        "rmse_val":  146.583269,
+                        "r2_val":  -0.661905,
+                        "rmse_test":  118.811755,
+                        "r2_test":  0.379861,
+                        "train_seconds":  22.97
+                    },
+        "train_seconds":  22.97
+    },
+    {
+        "job_id":  "job_c242864e74777a03",
+        "model_type":  "mlp",
+        "config":  {
+                       "epochs":  100,
+                       "hidden_layers":  [
+                                             32
+                                         ],
+                       "learning_rate":  0.0005,
+                       "scaler":  true
+                   },
+        "attempts":  1,
+        "node_id":  "node3",
+        "state":  "DONE",
+        "metrics":  {
+                        "rmse_val":  122.11737,
+                        "r2_val":  -0.153432,
+                        "rmse_test":  115.155376,
+                        "r2_test":  0.417442,
+                        "train_seconds":  49.732
+                    },
+        "train_seconds":  49.732
+    },
+    {
+        "job_id":  "job_3ad255d1505dffd0",
+        "model_type":  "mlp",
+        "config":  {
+                       "epochs":  50,
+                       "hidden_layers":  [
+                                             32
+                                         ],
+                       "learning_rate":  0.001,
+                       "scaler":  true
+                   },
+        "attempts":  1,
+        "node_id":  "node1",
+        "state":  "DONE",
+        "metrics":  {
+                        "rmse_val":  122.738817,
+                        "r2_val":  -0.165202,
+                        "rmse_test":  115.260245,
+                        "r2_test":  0.416381,
+                        "train_seconds":  27.163
+                    },
+        "train_seconds":  27.163
+    },
+    {
+        "job_id":  "job_ba72001fa28c993e",
+        "model_type":  "mlp",
+        "config":  {
+                       "epochs":  100,
+                       "hidden_layers":  [
+                                             32
+                                         ],
+                       "learning_rate":  0.001,
+                       "scaler":  true
+                   },
+        "attempts":  1,
+        "node_id":  "node2",
+        "state":  "DONE",
+        "metrics":  {
+                        "rmse_val":  94.830506,
+                        "r2_val":  0.304442,
+                        "rmse_test":  91.976429,
+                        "r2_test":  0.628359,
+                        "train_seconds":  46.766
+                    },
+        "train_seconds":  46.766
+    },
+    {
+        "job_id":  "job_e3ee14cc29ceb6a6",
+        "model_type":  "mlp",
+        "config":  {
+                       "epochs":  50,
+                       "hidden_layers":  [
+                                             32
+                                         ],
+                       "learning_rate":  0.01,
+                       "scaler":  true
+                   },
+        "attempts":  1,
+        "node_id":  "node4",
+        "state":  "DONE",
+        "metrics":  {
+                        "rmse_val":  137.411948,
+                        "r2_val":  -0.460449,
+                        "rmse_test":  147.337123,
+                        "r2_test":  0.046337,
+                        "train_seconds":  19.016
+                    },
+        "train_seconds":  19.016
+    },
+    {
+        "job_id":  "job_19ca25f3a196faa8",
+        "model_type":  "mlp",
+        "config":  {
+                       "epochs":  100,
+                       "hidden_layers":  [
+                                             32
+                                         ],
+                       "learning_rate":  0.01,
+                       "scaler":  true
+                   },
+        "attempts":  1,
+        "node_id":  "node3",
+        "state":  "DONE",
+        "metrics":  {
+                        "rmse_val":  87.903698,
+                        "r2_val":  0.402344,
+                        "rmse_test":  65.087294,
+                        "r2_test":  0.813893,
+                        "train_seconds":  50.623
+                    },
+        "train_seconds":  50.623
+    },
+    {
+        "job_id":  "job_6442fac3dcd50477",
+        "model_type":  "mlp",
+        "config":  {
+                       "epochs":  50,
+                       "hidden_layers":  [
+                                             64,
+                                             32
+                                         ],
+                       "learning_rate":  0.0005,
+                       "scaler":  true
+                   },
+        "attempts":  1,
+        "node_id":  "node1",
+        "state":  "DONE",
+        "metrics":  {
+                        "rmse_val":  113.181652,
+                        "r2_val":  0.009192,
+                        "rmse_test":  81.801832,
+                        "r2_test":  0.706034,
+                        "train_seconds":  34.476
+                    },
+        "train_seconds":  34.476
+    },
+    {
+        "job_id":  "job_fbdd24fa64a5ed56",
+        "model_type":  "mlp",
+        "config":  {
+                       "epochs":  100,
+                       "hidden_layers":  [
+                                             64,
+                                             32
+                                         ],
+                       "learning_rate":  0.0005,
+                       "scaler":  true
+                   },
+        "attempts":  1,
+        "node_id":  "node2",
+        "state":  "DONE",
+        "metrics":  {
+                        "rmse_val":  93.967609,
+                        "r2_val":  0.317043,
+                        "rmse_test":  89.676609,
+                        "r2_test":  0.646712,
+                        "train_seconds":  41.684
+                    },
+        "train_seconds":  41.684
+    },
+    {
+        "job_id":  "job_140624020edd854e",
+        "model_type":  "mlp",
+        "config":  {
+                       "epochs":  50,
+                       "hidden_layers":  [
+                                             64,
+                                             32
+                                         ],
+                       "learning_rate":  0.001,
+                       "scaler":  true
+                   },
+        "attempts":  1,
+        "node_id":  "node1",
+        "state":  "DONE",
+        "metrics":  {
+                        "rmse_val":  127.811569,
+                        "r2_val":  -0.263507,
+                        "rmse_test":  103.559861,
+                        "r2_test":  0.528856,
+                        "train_seconds":  33.109
+                    },
+        "train_seconds":  33.109
+    },
+    {
+        "job_id":  "job_45c12c40adbd664c",
+        "model_type":  "mlp",
+        "config":  {
+                       "epochs":  100,
+                       "hidden_layers":  [
+                                             64,
+                                             32
+                                         ],
+                       "learning_rate":  0.001,
+                       "scaler":  true
+                   },
+        "attempts":  1,
+        "node_id":  "node4",
+        "state":  "DONE",
+        "metrics":  {
+                        "rmse_val":  86.447357,
+                        "r2_val":  0.421983,
+                        "rmse_test":  82.514572,
+                        "r2_test":  0.700889,
+                        "train_seconds":  50.327
+                    },
+        "train_seconds":  50.327
+    },
+    {
+        "job_id":  "job_3d3a23179c8c1900",
+        "model_type":  "mlp",
+        "config":  {
+                       "epochs":  50,
+                       "hidden_layers":  [
+                                             64,
+                                             32
+                                         ],
+                       "learning_rate":  0.01,
+                       "scaler":  true
+                   },
+        "attempts":  1,
+        "node_id":  "node3",
+        "state":  "DONE",
+        "metrics":  {
+                        "rmse_val":  130.266553,
+                        "r2_val":  -0.312512,
+                        "rmse_test":  125.577532,
+                        "r2_test":  0.307222,
+                        "train_seconds":  32.186
+                    },
+        "train_seconds":  32.186
+    },
+    {
+        "job_id":  "job_3e07dac487f368da",
+        "model_type":  "mlp",
+        "config":  {
+                       "epochs":  100,
+                       "hidden_layers":  [
+                                             64,
+                                             32
+                                         ],
+                       "learning_rate":  0.01,
+                       "scaler":  true
+                   },
+        "attempts":  1,
+        "node_id":  "node2",
+        "state":  "DONE",
+        "metrics":  {
+                        "rmse_val":  78.84991,
+                        "r2_val":  0.519117,
+                        "rmse_test":  99.518401,
+                        "r2_test":  0.564912,
+                        "train_seconds":  64.874
+                    },
+        "train_seconds":  64.874
+    },
+    {
+        "job_id":  "job_25a82fb266c21d56",
+        "model_type":  "mlp",
+        "config":  {
+                       "epochs":  50,
+                       "hidden_layers":  [
+                                             128,
+                                             64
+                                         ],
+                       "learning_rate":  0.0005,
+                       "scaler":  true
+                   },
+        "attempts":  1,
+        "node_id":  "node2",
+        "state":  "DONE",
+        "metrics":  {
+                        "rmse_val":  83.96088,
+                        "r2_val":  0.454756,
+                        "rmse_test":  92.229827,
+                        "r2_test":  0.626309,
+                        "train_seconds":  36.833
+                    },
+        "train_seconds":  36.833
+    },
+    {
+        "job_id":  "job_ff1cdb912dd87ce5",
+        "model_type":  "mlp",
+        "config":  {
+                       "epochs":  100,
+                       "hidden_layers":  [
+                                             128,
+                                             64
+                                         ],
+                       "learning_rate":  0.0005,
+                       "scaler":  true
+                   },
+        "attempts":  1,
+        "node_id":  "node1",
+        "state":  "DONE",
+        "metrics":  {
+                        "rmse_val":  75.450901,
+                        "r2_val":  0.559682,
+                        "rmse_test":  81.66254,
+                        "r2_test":  0.707035,
+                        "train_seconds":  48.693
+                    },
+        "train_seconds":  48.693
+    },
+    {
+        "job_id":  "job_4d8805819a1a975b",
+        "model_type":  "mlp",
+        "config":  {
+                       "epochs":  50,
+                       "hidden_layers":  [
+                                             128,
+                                             64
+                                         ],
+                       "learning_rate":  0.001,
+                       "scaler":  true
+                   },
+        "attempts":  1,
+        "node_id":  "node4",
+        "state":  "DONE",
+        "metrics":  {
+                        "rmse_val":  152.809392,
+                        "r2_val":  -0.806082,
+                        "rmse_test":  121.195905,
+                        "r2_test":  0.354723,
+                        "train_seconds":  32.627
+                    },
+        "train_seconds":  32.627
+    },
+    {
+        "job_id":  "job_6a6dae95fdf924c6",
+        "model_type":  "mlp",
+        "config":  {
+                       "epochs":  100,
+                       "hidden_layers":  [
+                                             128,
+                                             64
+                                         ],
+                       "learning_rate":  0.001,
+                       "scaler":  true
+                   },
+        "attempts":  1,
+        "node_id":  "node3",
+        "state":  "DONE",
+        "metrics":  {
+                        "rmse_val":  71.104955,
+                        "r2_val":  0.608946,
+                        "rmse_test":  63.338605,
+                        "r2_test":  0.823759,
+                        "train_seconds":  70.34
+                    },
+        "train_seconds":  70.34
+    },
+    {
+        "job_id":  "job_f0c6231e8760c033",
+        "model_type":  "mlp",
+        "config":  {
+                       "epochs":  50,
+                       "hidden_layers":  [
+                                             128,
+                                             64
+                                         ],
+                       "learning_rate":  0.01,
+                       "scaler":  true
+                   },
+        "attempts":  1,
+        "node_id":  "node4",
+        "state":  "DONE",
+        "metrics":  {
+                        "rmse_val":  198.259545,
+                        "r2_val":  -2.040223,
+                        "rmse_test":  159.580596,
+                        "r2_test":  -0.118744,
+                        "train_seconds":  26.407
+                    },
+        "train_seconds":  26.407
+    },
+    {
+        "job_id":  "job_93c19f099e875345",
+        "model_type":  "mlp",
+        "config":  {
+                       "epochs":  100,
+                       "hidden_layers":  [
+                                             128,
+                                             64
+                                         ],
+                       "learning_rate":  0.01,
+                       "scaler":  true
+                   },
+        "attempts":  1,
+        "node_id":  "node1",
+        "state":  "DONE",
+        "metrics":  {
+                        "rmse_val":  60.127721,
+                        "r2_val":  0.720368,
+                        "rmse_test":  55.969296,
+                        "r2_test":  0.862384,
+                        "train_seconds":  74.39
+                    },
+        "train_seconds":  74.39
+    },
+    {
+        "job_id":  "job_d622729ac3b99398",
+        "model_type":  "cnn",
+        "config":  {
+                       "conv_layers":  2,
+                       "epochs":  50,
+                       "filters":  8,
+                       "image_size":  32,
+                       "learning_rate":  0.001
+                   },
+        "attempts":  1,
+        "node_id":  "node3",
+        "state":  "DONE",
+        "metrics":  {
+                        "acc_val":  0.790202,
+                        "acc_test":  0.554662,
+                        "confusion_matrix_test":  [
+                                                      [
+                                                          332,
+                                                          5,
+                                                          53
+                                                      ],
+                                                      [
+                                                          183,
+                                                          13,
+                                                          36
+                                                      ],
+                                                      [
+                                                          0,
+                                                          0,
+                                                          0
+                                                      ]
+                                                  ],
+                        "train_seconds":  43.918
+                    },
+        "train_seconds":  43.918
+    },
+    {
+        "job_id":  "job_5ce6ea373405f0a0",
+        "model_type":  "cnn",
+        "config":  {
+                       "conv_layers":  2,
+                       "epochs":  50,
+                       "filters":  8,
+                       "image_size":  64,
+                       "learning_rate":  0.001
+                   },
+        "attempts":  1,
+        "node_id":  "node3",
+        "state":  "DONE",
+        "metrics":  {
+                        "acc_val":  0.809372,
+                        "acc_test":  0.55627,
+                        "confusion_matrix_test":  [
+                                                      [
+                                                          336,
+                                                          3,
+                                                          51
+                                                      ],
+                                                      [
+                                                          196,
+                                                          10,
+                                                          26
+                                                      ],
+                                                      [
+                                                          0,
+                                                          0,
+                                                          0
+                                                      ]
+                                                  ],
+                        "train_seconds":  191.094
+                    },
+        "train_seconds":  191.094
+    },
+    {
+        "job_id":  "job_15a9fab2eac529af",
+        "model_type":  "cnn",
+        "config":  {
+                       "conv_layers":  2,
+                       "epochs":  50,
+                       "filters":  8,
+                       "image_size":  32,
+                       "learning_rate":  0.01
+                   },
+        "attempts":  1,
+        "node_id":  "node1",
+        "state":  "DONE",
+        "metrics":  {
+                        "acc_val":  0.753994,
+                        "acc_test":  0.509646,
+                        "confusion_matrix_test":  [
+                                                      [
+                                                          309,
+                                                          1,
+                                                          80
+                                                      ],
+                                                      [
+                                                          155,
+                                                          8,
+                                                          69
+                                                      ],
+                                                      [
+                                                          0,
+                                                          0,
+                                                          0
+                                                      ]
+                                                  ],
+                        "train_seconds":  96.198
+                    },
+        "train_seconds":  96.198
+    },
+    {
+        "job_id":  "job_b77f584cd82ffcb6",
+        "model_type":  "cnn",
+        "config":  {
+                       "conv_layers":  2,
+                       "epochs":  50,
+                       "filters":  8,
+                       "image_size":  64,
+                       "learning_rate":  0.01
+                   },
+        "attempts":  1,
+        "node_id":  "node1",
+        "state":  "DONE",
+        "metrics":  {
+                        "acc_val":  0.777423,
+                        "acc_test":  0.540193,
+                        "confusion_matrix_test":  [
+                                                      [
+                                                          308,
+                                                          10,
+                                                          72
+                                                      ],
+                                                      [
+                                                          141,
+                                                          28,
+                                                          63
+                                                      ],
+                                                      [
+                                                          0,
+                                                          0,
+                                                          0
+                                                      ]
+                                                  ],
+                        "train_seconds":  135.793
+                    },
+        "train_seconds":  135.793
+    },
+    {
+        "job_id":  "job_550297ed029c40dd",
+        "model_type":  "cnn",
+        "config":  {
+                       "conv_layers":  2,
+                       "epochs":  50,
+                       "filters":  16,
+                       "image_size":  32,
+                       "learning_rate":  0.001
+                   },
+        "attempts":  1,
+        "node_id":  "node2",
+        "state":  "DONE",
+        "metrics":  {
+                        "acc_val":  0.822151,
+                        "acc_test":  0.586817,
+                        "confusion_matrix_test":  [
+                                                      [
+                                                          342,
+                                                          8,
+                                                          40
+                                                      ],
+                                                      [
+                                                          183,
+                                                          23,
+                                                          26
+                                                      ],
+                                                      [
+                                                          0,
+                                                          0,
+                                                          0
+                                                      ]
+                                                  ],
+                        "train_seconds":  131.072
+                    },
+        "train_seconds":  131.072
+    },
+    {
+        "job_id":  "job_b811c687deefa929",
+        "model_type":  "cnn",
+        "config":  {
+                       "conv_layers":  2,
+                       "epochs":  50,
+                       "filters":  16,
+                       "image_size":  64,
+                       "learning_rate":  0.001
+                   },
+        "attempts":  1,
+        "node_id":  "node2",
+        "state":  "DONE",
+        "metrics":  {
+                        "acc_val":  0.822151,
+                        "acc_test":  0.590032,
+                        "confusion_matrix_test":  [
+                                                      [
+                                                          345,
+                                                          10,
+                                                          35
+                                                      ],
+                                                      [
+                                                          191,
+                                                          22,
+                                                          19
+                                                      ],
+                                                      [
+                                                          0,
+                                                          0,
+                                                          0
+                                                      ]
+                                                  ],
+                        "train_seconds":  237.449
+                    },
+        "train_seconds":  237.449
+    },
+    {
+        "job_id":  "job_f9ba720beea177c2",
+        "model_type":  "cnn",
+        "config":  {
+                       "conv_layers":  2,
+                       "epochs":  50,
+                       "filters":  16,
+                       "image_size":  32,
+                       "learning_rate":  0.01
+                   },
+        "attempts":  1,
+        "node_id":  "node1",
+        "state":  "DONE",
+        "metrics":  {
+                        "acc_val":  0.697551,
+                        "acc_test":  0.614148,
+                        "confusion_matrix_test":  [
+                                                      [
+                                                          308,
+                                                          22,
+                                                          60
+                                                      ],
+                                                      [
+                                                          125,
+                                                          74,
+                                                          33
+                                                      ],
+                                                      [
+                                                          0,
+                                                          0,
+                                                          0
+                                                      ]
+                                                  ],
+                        "train_seconds":  62.335
+                    },
+        "train_seconds":  62.335
+    },
+    {
+        "job_id":  "job_24d9fdf9be398e6b",
+        "model_type":  "cnn",
+        "config":  {
+                       "conv_layers":  2,
+                       "epochs":  50,
+                       "filters":  16,
+                       "image_size":  64,
+                       "learning_rate":  0.01
+                   },
+        "attempts":  1,
+        "node_id":  "node4",
+        "state":  "DONE",
+        "metrics":  {
+                        "acc_val":  0.713525,
+                        "acc_test":  0.583601,
+                        "confusion_matrix_test":  [
+                                                      [
+                                                          306,
+                                                          14,
+                                                          70
+                                                      ],
+                                                      [
+                                                          117,
+                                                          57,
+                                                          58
+                                                      ],
+                                                      [
+                                                          0,
+                                                          0,
+                                                          0
+                                                      ]
+                                                  ],
+                        "train_seconds":  285.193
+                    },
+        "train_seconds":  285.193
+    }
+]
