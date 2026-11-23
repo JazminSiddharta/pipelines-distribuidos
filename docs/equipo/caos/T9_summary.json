@@ -1,0 +1,16 @@
+﻿{
+  "pending": 0,
+  "running": 0,
+  "done": 0,
+  "failed": 1,
+  "reassigned": 2,
+  "duplicates_discarded": 0,
+  "nodes": [
+    {
+      "node_id": "node1",
+      "state": "DEGRADED",
+      "breaker": "OPEN",
+      "running_job_ids": []
+    }
+  ]
+}

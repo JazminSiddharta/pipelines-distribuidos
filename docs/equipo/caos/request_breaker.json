@@ -1,0 +1,8 @@
+{
+  "model_type": "lineal",
+  "grid_search": false,
+  "base_config": {"regularizer": "invalido", "alpha": 1, "scaler": true},
+  "grid": {},
+  "seed": 42,
+  "experiment_id": "T9-BREAKER"
+}

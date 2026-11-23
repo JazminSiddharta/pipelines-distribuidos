@@ -1,0 +1,65 @@
+﻿node1-1  | 2026-11-23 02:08:43,834 INFO [MainThread] Iniciando nodo node1 -> coordinator:50051
+node1-1  | 2026-11-23 02:08:44,195 INFO [heartbeat] Nodo node1 registrado
+node1-1  | 2026-11-23 02:08:47,189 INFO [MainThread] Trabajo job_3be14ff995d72be6 (lineal) asignado, intento 1
+node1-1  | 2026-11-23 02:08:52,146 ERROR [job-job_3be14ff995d72be6] job_3be14ff995d72be6-i1: el pipeline fall├│ en el proceso hijo:
+node1-1  | Traceback (most recent call last):
+node1-1  |   File "/app/node/runner.py", line 138, in _proceso_hijo
+node1-1  |     metrics = run(progress_cb=progreso, **kwargs)
+node1-1  |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+node1-1  |   File "/app/pipelines/lineal.py", line 43, in run
+node1-1  |     raise ValueError(f"regularizer invalido: {regularizer}")
+node1-1  | ValueError: regularizer invalido: invalido
+node1-1  | 
+node1-1  | 2026-11-23 02:08:52,147 ERROR [job-job_3be14ff995d72be6] Trabajo job_3be14ff995d72be6 fall├│
+node1-1  | Traceback (most recent call last):
+node1-1  |   File "/app/node/agent.py", line 211, in _execute
+node1-1  |     resultado = self.runner(
+node1-1  |                 ^^^^^^^^^^^^
+node1-1  |   File "/app/node/runner.py", line 253, in run_job
+node1-1  |     metrics = _entrenar_en_proceso(modulo, kwargs, progreso, cancel_event,
+node1-1  |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+node1-1  |   File "/app/node/runner.py", line 183, in _entrenar_en_proceso
+node1-1  |     raise RuntimeError(msg[1])
+node1-1  | RuntimeError: ValueError: regularizer invalido: invalido
+node1-1  | 2026-11-23 02:08:52,214 INFO [MainThread] Trabajo job_3be14ff995d72be6 (lineal) asignado, intento 2
+node1-1  | 2026-11-23 02:08:55,119 ERROR [job-job_3be14ff995d72be6] job_3be14ff995d72be6-i2: el pipeline fall├│ en el proceso hijo:
+node1-1  | Traceback (most recent call last):
+node1-1  |   File "/app/node/runner.py", line 138, in _proceso_hijo
+node1-1  |     metrics = run(progress_cb=progreso, **kwargs)
+node1-1  |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+node1-1  |   File "/app/pipelines/lineal.py", line 43, in run
+node1-1  |     raise ValueError(f"regularizer invalido: {regularizer}")
+node1-1  | ValueError: regularizer invalido: invalido
+node1-1  | 
+node1-1  | 2026-11-23 02:08:55,119 ERROR [job-job_3be14ff995d72be6] Trabajo job_3be14ff995d72be6 fall├│
+node1-1  | Traceback (most recent call last):
+node1-1  |   File "/app/node/agent.py", line 211, in _execute
+node1-1  |     resultado = self.runner(
+node1-1  |                 ^^^^^^^^^^^^
+node1-1  |   File "/app/node/runner.py", line 253, in run_job
+node1-1  |     metrics = _entrenar_en_proceso(modulo, kwargs, progreso, cancel_event,
+node1-1  |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+node1-1  |   File "/app/node/runner.py", line 183, in _entrenar_en_proceso
+node1-1  |     raise RuntimeError(msg[1])
+node1-1  | RuntimeError: ValueError: regularizer invalido: invalido
+node1-1  | 2026-11-23 02:08:55,243 INFO [MainThread] Trabajo job_3be14ff995d72be6 (lineal) asignado, intento 3
+node1-1  | 2026-11-23 02:08:58,178 ERROR [job-job_3be14ff995d72be6] job_3be14ff995d72be6-i3: el pipeline fall├│ en el proceso hijo:
+node1-1  | Traceback (most recent call last):
+node1-1  |   File "/app/node/runner.py", line 138, in _proceso_hijo
+node1-1  |     metrics = run(progress_cb=progreso, **kwargs)
+node1-1  |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+node1-1  |   File "/app/pipelines/lineal.py", line 43, in run
+node1-1  |     raise ValueError(f"regularizer invalido: {regularizer}")
+node1-1  | ValueError: regularizer invalido: invalido
+node1-1  | 
+node1-1  | 2026-11-23 02:08:58,178 ERROR [job-job_3be14ff995d72be6] Trabajo job_3be14ff995d72be6 fall├│
+node1-1  | Traceback (most recent call last):
+node1-1  |   File "/app/node/agent.py", line 211, in _execute
+node1-1  |     resultado = self.runner(
+node1-1  |                 ^^^^^^^^^^^^
+node1-1  |   File "/app/node/runner.py", line 253, in run_job
+node1-1  |     metrics = _entrenar_en_proceso(modulo, kwargs, progreso, cancel_event,
+node1-1  |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+node1-1  |   File "/app/node/runner.py", line 183, in _entrenar_en_proceso
+node1-1  |     raise RuntimeError(msg[1])
+node1-1  | RuntimeError: ValueError: regularizer invalido: invalido
