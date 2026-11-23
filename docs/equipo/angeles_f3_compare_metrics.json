@@ -1,0 +1,22 @@
+{
+  "status": "PASS",
+  "baseline": "docs/equipo/baseline_oficial/summary.json",
+  "distributed": "docs/equipo/t1_metricas/t1_metricas.json",
+  "sha256": {
+    "baseline": "c1a5ea777e45054eb0dfd6a80a6a7ccca15c98cfeb91be8499a8e359e899a0be",
+    "distributed": "d34872ff05aed66f0129429de2b587a3adb81454288b021c6063f6de3b377baa"
+  },
+  "expected_jobs": 34,
+  "matched_jobs": 34,
+  "models": {
+    "lineal": 8,
+    "mlp": 18,
+    "cnn": 8
+  },
+  "absolute_tolerance": 0.0,
+  "relative_tolerance": 0.0,
+  "excluded_metric": "train_seconds",
+  "note": "Los resultados distribuidos corresponden a la nueva corrida de T1 reportada en 407.8 s. El tiempo oficial de rendimiento permanece en 217.2979973 s; son ejecuciones distintas.",
+  "difference_count": 0,
+  "differences": []
+}
