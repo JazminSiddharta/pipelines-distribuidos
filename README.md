@@ -1,162 +1,88 @@
-# pipelines-distribuidos 
+﻿# pipelines-distribuidos
 
 ## Descripción
 
-Sistema distribuido de entrenamiento de modelos lineales, MLP y CNN.
-Un coordinador gRPC administra los trabajos y los nodos solicitan
-tareas cuando tienen capacidad disponible. El dashboard muestra
-el estado de los nodos y los trabajos.
+Sistema distribuido de entrenamiento de modelos lineales, MLP y CNN sobre **nuScenes v1.0-mini**. Un coordinador gRPC administra los trabajos con persistencia en SQLite (modo WAL) y los nodos trabajadores solicitan tareas cuando tienen capacidad disponible según su política *Bulkhead*. El dashboard web muestra en tiempo real el estado de los nodos, el *Circuit Breaker* y el avance de los trabajos.
 
 ## Requisitos
 
 - Docker Desktop iniciado, utilizando contenedores Linux.
 - Docker Compose disponible.
-- Python 3.11.9 y las dependencias del proyecto para ejecutar el cliente local.
-- Carpeta data/ procesada y compartida por Angeles.
+- Python 3.11.9 y las dependencias del proyecto para ejecutar el cliente local (`requirements.txt`).
+- Carpeta `data/` procesada (`objetos.csv`, `recortes.npy`, `recortes_meta.csv`, `split.json`).
 
 Todos los comandos se ejecutan desde la raíz del repositorio.
 
 ## Preparar los datos
 
-Descomprimir los archivos procesados directamente dentro de data/:
+Colocar los archivos procesados directamente dentro de `data/`:
 
-- objetos.csv
-- recortes.npy
-- recortes_meta.csv
-- split.json
+- `objetos.csv`
+- `recortes.npy`
+- `recortes_meta.csv`
+- `split.json`
 
-En Windows PowerShell, activar el entorno virtual existente:
+En Windows PowerShell, activar el entorno virtual y comprobar entorno y datos:
 
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
+    .\.venv\Scripts\Activate.ps1
+    python -m scripts.verify_setup
+    python -m data_prep.check_data
 
-Comprobar el entorno y los datos:
-
-```powershell
-python -m scripts.verify_setup
-python -m data_prep.check_data
-```
-
-Los resultados esperados son TODO OK y DATOS OK.
-
-El conjunto de prueba recibido tiene cero recortes de la clase
-otros. Esta observación debe considerarse al interpretar las
-métricas de clasificación.
+Los resultados esperados son `TODO OK` y `DATOS OK`. *(Nota: el conjunto de prueba de `split v1` tiene cero recortes de la clase `otros`, consideración documentada en `docs/interpretacion_modelos.md`).*
 
 ## Configuración
 
-Los nodos se conectan a coordinator:50051 dentro de Docker.
-El cliente local utiliza localhost:50051.
+Los nodos se conectan a `coordinator:50051` dentro de Docker; el cliente local utiliza `localhost:50051`.
 
-El archivo docker-compose.yml permite configurar los recursos
-mediante NODE_CPUS y NODE_MEM en el archivo local .env.
+El archivo `docker-compose.yml` establece por defecto las cuotas oficiales validadas en Fase 3:
+- `NODE_CPUS=2.0` y `NODE_MEM=1536m` (1.5 GiB) por nodo trabajador.
+- `OMP_NUM_THREADS=1`, `OPENBLAS_NUM_THREADS=1` y `MKL_NUM_THREADS=1` para evitar saturación de hilos en contenedores.
+- `FAKE_MODE=0` y `SIMULATE_SLOW=0` para ejecución con pipelines reales.
+- Tiempos límite por familia (`JOB_TIMEOUT_S`): `lineal=180s`, `mlp=600s`, `cnn=900s` (escalables con `TIMEOUT_SCALE`).
 
-Los valores predeterminados actuales son 2 CPU y 3 GiB de memoria
-por nodo. Estos límites se verificaron en la prueba de integración
-local de Itzel. Los recursos para las mediciones oficiales deben
-confirmarse para la computadora de Juan Pablo.
+## Validar y levantar el sistema
 
-Para utilizar los pipelines reales, FAKE_MODE debe tener el valor 0.
-Para las pruebas normales, SIMULATE_SLOW debe tener el valor 0.
+    docker compose config --quiet
+    docker compose up -d --build --wait --wait-timeout 120 coordinator node1 node2 node3 node4 dashboard
+    docker compose ps -a
 
-Los nodos arrancan sin --stub y el dashboard utiliza --source grpc.
+Los seis servicios deben aparecer en estado `healthy`. El Dashboard queda disponible en `http://localhost:8080`.
 
-## Validar Docker Compose
+## Enviar trabajos y consultar resultados
 
-```powershell
-docker compose config --quiet
-```
+Con el entorno virtual activo:
 
-Si el comando termina sin errores, la configuración es válida.
-
-## Levantar el sistema
-
-Construir las imágenes y arrancar el coordinador, cuatro nodos
-y el dashboard:
-
-```powershell
-docker compose up -d --build --wait --wait-timeout 120 coordinator node1 node2 node3 node4 dashboard
-```
-
-Consultar el estado:
-
-```powershell
-docker compose ps -a
-```
-
-Los seis servicios deben aparecer en estado healthy.
-
-Abrir el dashboard en el navegador:
-
-http://localhost:8080
-
-Comprobar que los cuatro nodos aparecen UP.
-
-## Enviar un entrenamiento lineal
-
-Con el entorno virtual activo, ejecutar:
-
-```powershell
-python -m client.cli --addr localhost:50051 submit --file .\shared\examples\request_lineal_single.json
-```
-
-La respuesta incluye request_id y job_ids. Copiar el identificador
-del trabajo y sustituir JOB_ID_DEVUELTO en estos comandos:
-
-```powershell
-python -m client.cli --addr localhost:50051 status --job-id JOB_ID_DEVUELTO
-python -m client.cli --addr localhost:50051 result --job-id JOB_ID_DEVUELTO
-```
-
-El estado esperado al terminar es DONE. La consulta result devuelve
-las métricas y la ruta del modelo.
+    python -m client.cli --addr localhost:50051 submit --file .\shared\examples\request_lineal_single.json
+    python -m client.cli --addr localhost:50051 status --job-id JOB_ID_DEVUELTO
+    python -m client.cli --addr localhost:50051 result --job-id JOB_ID_DEVUELTO
 
 ## Almacenamiento
 
-- ./data se monta en /data en modo de solo lectura.
-- El volumen results almacena los modelos y las métricas.
-- El volumen checkpoints almacena los avances del entrenamiento.
-- El volumen coord_state conserva el estado del coordinador en /state.
+- `./data` se monta en `/data` en modo de solo lectura.
+- Volumen `results`: modelos y métricas (`model.joblib` / `model.pt` y `metrics.json`) escritos atómicamente.
+- Volumen `checkpoints`: puntos de control por época para reanudación ante fallos.
+- Volumen `coord_state`: base de datos SQLite del coordinador en `/state`.
 
-Las rutas /results/... devueltas por el coordinador corresponden
-al interior de los contenedores.
+## Pruebas automatizadas y resiliencia
 
-## Consultar registros y recursos
-
-```powershell
-docker compose logs --tail=50 coordinator node1 node2 node3 node4 dashboard
-docker stats --no-stream
-```
-
-Los registros permiten revisar el registro de los nodos y los
-errores de ejecución. Docker stats muestra el consumo y los
-límites de memoria de los contenedores.
+    python -m pytest shared/tests node/tests coordinator/tests tests -q
+    python -m tests.chaos nodo --no-build
+    python -m tests.chaos coordinador --no-build
+    python -m tests.chaos lento --no-build
+    python -m tests.chaos repetido --no-build
+    python -m tests.chaos breaker --no-build
 
 ## Apagar el sistema
 
-```powershell
-docker compose down
-```
+    docker compose down
 
-Este comando detiene y elimina los contenedores y la red de Compose.
-Los volúmenes nombrados conservan los resultados, checkpoints
-y el estado del coordinador.
+Agregar `-v` elimina también los volúmenes nombrados (`results`, `checkpoints`, `coord_state`).
 
-Agregar -v elimina también esos volúmenes y sus datos.
+## Resultados Oficiales (Cierre Fase 3)
 
-## Evidencia de integración F2
-
-Se comprobó en la computadora de Itzel:
-
-- Validación de datos con resultado DATOS OK.
-- Arranque de los seis servicios en estado healthy.
-- Registro de los cuatro nodos en el coordinador.
-- Límites de 2 CPU y 3 GiB por nodo.
-- Dashboard conectado por gRPC mostrando los cuatro nodos UP.
-- Trabajo lineal job_987f457c98b41bce terminado en DONE por node1.
-- Existencia de model.joblib y metrics.json en el volumen de resultados.
-
-La prueba registrada corresponde al modelo lineal.
-Las pruebas con MLP y CNN y las mediciones oficiales se
-documentarán conforme se completen.
+Mediciones ejecutadas sobre los **34 trabajos de referencia** (`8` lineales, `18` MLP y `8` CNN a `50` épocas):
+- **Baseline secuencial (1 nodo):** $T_{\text{seq}} = 609.0446\text{ s}$ (`34/34 DONE`).
+- **Clúster distribuido (4 nodos):** $T_{\text{par}} = 217.2980\text{ s}$ (`34 DONE, 0 FAILED, 0 reasignaciones`).
+- **Aceleración (*Speedup*):** **$2.80\times$** (eficiencia paralela del **$70.07\,\%$**, reducción de tiempo del **$64.32\,\%$**, RAM pico de `1.02 GiB / 1.50 GiB` por nodo).
+- **Equivalencia numérica (`compare_metrics`):** `PASS` (`34/34` trabajos con cero diferencias frente al *baseline*).
+- **Documentación completa:** Ver `docs/reporte_final.md`, `docs/bitacora.md`, `docs/interpretacion_modelos.md` y bitácoras individuales en `docs/equipo/`.
