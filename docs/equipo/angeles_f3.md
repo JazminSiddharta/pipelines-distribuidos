@@ -108,3 +108,27 @@ y no se utiliza para calcular el speedup oficial.
 La medicion oficial y la tabla comparativa quedan documentadas.
 Sigue pendiente obtener los resultados individuales de T1,
 ejecutar compare_metrics y compartir su salida con Abigail.
+
+## Verificacion final de equivalencia de metricas
+
+- Resultado: COMPARE_METRICS PASS.
+- Trabajos coincidentes: 34/34 (8 lineales, 18 MLP y 8 CNN).
+- Diferencias: 0.
+- Tolerancia absoluta y relativa: 0.
+- Se verificaron job_id, estado DONE, modelo, configuracion y metricas.
+- Se excluyo train_seconds de la comparacion.
+- Comparador: benchmark/compare_metrics.py.
+- Evidencia: docs/equipo/angeles_f3_compare_metrics.json.
+- Baseline: docs/equipo/baseline_oficial/summary.json.
+- Resultados distribuidos: docs/equipo/t1_metricas/t1_metricas.json.
+
+Los resultados distribuidos provienen de la nueva corrida de verificacion
+reportada por Juan Pablo en 407.8 s. Esta evidencia confirma equivalencia
+con el baseline para esa corrida; no recupera las metricas originales
+de la ejecucion oficial de 217.2979973 s.
+
+La tabla de rendimiento conserva los tiempos oficiales de 609.044576368 s
+y 217.2979973 s, con speedup de 2.80x y eficiencia de 70.07%.
+
+Con esta verificacion se resuelve el pendiente de comparacion de metricas
+indicado anteriormente en esta bitacora.
