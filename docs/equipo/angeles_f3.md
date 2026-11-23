@@ -53,3 +53,58 @@ por lo que no se puede evaluar su recuperacion en ese conjunto.
 Mediciones oficiales en la computadora de Juan Pablo,
 comparacion con ejecuciones distribuidas y verificacion
 de equivalencia de metricas para los 34 trabajos.
+
+## Comparacion oficial: baseline frente a T1
+
+Mediciones realizadas por Juan Pablo en la maquina acordada.
+Conjunto de referencia: 34 trabajos (8 lineales, 18 MLP y 8 CNN).
+
+| Indicador | Baseline secuencial | T1 distribuido |
+|---|---:|---:|
+| Tiempo total (s) | 609.044576368 | 217.2979973 |
+| Trabajos DONE | 34/34 | 34/34 |
+| Trabajos FAILED | 0 | 0 |
+| Nodos trabajadores | No aplica | 4 |
+| Reasignaciones | No aplica | 0 |
+
+- Speedup = T_seq / T_par = 2.8028; aproximadamente 2.80x.
+- Eficiencia respecto a 4 nodos = speedup / 4 = 70.07%.
+- Reduccion del tiempo respecto al baseline: 64.32%.
+- T1 termino sin trabajos pendientes ni en ejecucion.
+- Memoria maxima observada en las muestras de docker stats:
+  1.016 GiB de un limite de 1.5 GiB en node3.
+
+### Condiciones e interpretacion
+
+Segun lo reportado por Juan Pablo, las mediciones oficiales usan
+OMP_NUM_THREADS=1, OPENBLAS_NUM_THREADS=1 y MKL_NUM_THREADS=1.
+Cada nodo tiene un limite de 2 CPU y 1.5 GiB de memoria.
+
+La medicion previa reportada con 16 hilos obtuvo 682.7 s secuenciales
+y 471.9 s distribuidos (speedup aproximado de 1.45x), con cuatro
+reasignaciones por timeout. Se conserva como antecedente separado,
+porque las condiciones de ejecucion cambiaron.
+
+Limitar los hilos redujo la sobresuscripcion de CPU observada por
+el equipo. Los resultados actuales muestran una mejora de tiempo,
+pero la equivalencia de metricas requiere comparar los resultados
+individuales de los 34 trabajos.
+
+Los valores corresponden a las ejecuciones documentadas; no se
+presentan como promedios de varias repeticiones.
+El tiempo local preliminar de 1402.297 s se conserva como antecedente
+y no se utiliza para calcular el speedup oficial.
+
+### Fuentes oficiales
+
+- docs/equipo/baseline_oficial/summary.json
+- docs/equipo/t1/t1_summary.json
+- docs/equipo/t1/t1_jobs.json
+- docs/equipo/t1/t1_log.txt
+- docs/equipo/t1/run_t1.ps1
+
+### Actualizacion de pendientes
+
+La medicion oficial y la tabla comparativa quedan documentadas.
+Sigue pendiente obtener los resultados individuales de T1,
+ejecutar compare_metrics y compartir su salida con Abigail.
