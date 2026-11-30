@@ -26,12 +26,20 @@ En el *benchmark* oficial de **34 trabajos de referencia** (`8` lineales, `18` M
 El sistema se despliega mediante Docker Compose en 6 servicios aislados:
 1. **Coordinador (`coordinator`, puerto `50051`):** Servidor gRPC con estado persistido en SQLite (`WAL` y `busy_timeout`). Administra la cola de trabajos, implementa idempotencia por *hashes* deterministas `SHA-256`, asigna tareas respetando capacidad por familia (*Bulkhead*), supervisa *heartbeats* y reasigna trabajos ante fallos o expiración de tiempos límite (*watchdog*).
 2. **Nodos Trabajadores (`node1` a `node4`):** Agentes autónomos que solicitan trabajo bajo demanda (`PullJob`), ejecutan cada entrenamiento en un proceso hijo independiente (`multiprocessing` con método `spawn`), guardan puntos de control (*checkpoints*) al cierre de cada época en redes neuronales y reportan progreso mediante `Heartbeat` y `ReportResult`.
-3. **Dashboard Web (`dashboard`, puerto `8080`):** Interfaz de observabilidad conectada por gRPC (`GetSnapshot` y `StreamEvents`) que visualiza en tiempo real el estado de los nodos (`UP`, `DEGRADED`, `DOWN`), estado del *Circuit Breaker* (`CLOSED`, `OPEN`), trabajos activos y bitácora de eventos.
+3. **Dashboard Web (`dashboard`, puerto `8080`):** Interfaz de observabilidad conectada por gRPC (`GetSnapshot` y `StreamEvents`) y servida al navegador mediante *Server-Sent Events*. Visualiza en tiempo real el estado de los nodos (`UP`, `DEGRADED`, `DOWN`) y del *Circuit Breaker* (`CLOSED`, `OPEN`); muestra una **alerta destacada cuando cae un worker** (nodo, trabajos que tenía, época en la que iban y nodo al que se reasignaron) o cuando se abre su *breaker*; incluye **gráficas en vivo** de trabajos activos por nodo y de pérdida por época de los trabajos MLP y CNN, **barra de progreso** por trabajo y por nodo, y una **bitácora de eventos con filtros** por tipo, nodo y `job_id`.
 4. **Cliente CLI (`client.cli`):** Herramienta de línea de comandos para enviar lotes JSON (`submit`), consultar avance (`status`) y recuperar métricas o rutas de artefactos (`result`).
 
 ### 2.2 Flujo de Comunicación y Almacenamiento
 * **Volúmenes compartidos:** `/data` (montado en solo lectura con el conjunto procesado), `/results` (modelos entrenados y métricas escritas atómicamente), `/checkpoints` (estados intermedios por época) y `/state` (base de datos SQLite del Coordinador).
 * **Control de admisión (*Bulkhead*) y tiempos límite (`JOB_TIMEOUT_S`):** Para evitar desbordamientos de memoria (`OOMKilled`) por concurrencia excesiva dentro de cada contenedor de `1536 MiB`, cada nodo admite simultáneamente hasta `4` trabajos lineales, `2` MLP y `1` CNN, con tiempos límite calibrados bajo carga en `180 s` (`lineal`), `600 s` (`mlp`) y `900 s` (`cnn`), escalables dinámicamente mediante `TIMEOUT_SCALE`.
+
+### 2.3 Despliegue en Varias Computadoras
+Además del clúster contenerizado en un solo equipo (usado para las mediciones oficiales, con nodos idénticos de `2.0 CPUs` y `1536 MiB` para que la comparación $T_{\text{seq}}$ contra $T_{\text{par}}$ fuera justa), el sistema se ejecutó con **una laptop como Coordinador y las laptops del equipo como trabajadores**, sin cambios de código:
+* **Red:** todas las laptops en la misma red (*hotspot* de celular, porque la red escolar aísla los equipos entre sí). El Coordinador escucha en todas las interfaces (`[::]:50051`) y se abrió el puerto TCP `50051` en el firewall de Windows.
+* **Comunicación:** gRPC sobre HTTP/2/TCP con el contrato `shared/pipelines.proto` (Protocol Buffers). Como el modelo es *pull*, cada trabajador solo necesita la dirección del Coordinador (`COORDINATOR_ADDR=IP:50051`) y un `NODE_ID` único; el Coordinador no necesita conocer a los trabajadores de antemano.
+* **Resultado:** los trabajadores remotos se registraron (`NODE_REGISTERED`) y aparecieron como `UP` en el Dashboard del Coordinador.
+* **Diferencia con Docker:** cada laptop guarda `results/` y `checkpoints/` en su propio disco, por lo que un trabajo reasignado tras la caída de un trabajador reinicia desde la época `0`; la reanudación desde *checkpoint* (T7) requiere almacenamiento compartido. La idempotencia, los *heartbeats*, la reasignación y el *Circuit Breaker* funcionan igual porque residen en el Coordinador.
+* **Paso a paso:** sección *"Despliegue en varias computadoras"* del `README.md`.
 
 ---
 

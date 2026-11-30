@@ -2,7 +2,7 @@
 
 ## Descripción
 
-Sistema distribuido de entrenamiento de modelos lineales, MLP y CNN sobre **nuScenes v1.0-mini**. Un coordinador gRPC administra los trabajos con persistencia en SQLite (modo WAL) y los nodos trabajadores solicitan tareas cuando tienen capacidad disponible según su política *Bulkhead*. El dashboard web muestra en tiempo real el estado de los nodos, el *Circuit Breaker* y el avance de los trabajos.
+Sistema distribuido de entrenamiento de modelos lineales, MLP y CNN sobre **nuScenes v1.0-mini**. Un coordinador gRPC administra los trabajos con persistencia en SQLite (modo WAL) y los nodos trabajadores solicitan tareas cuando tienen capacidad disponible según su política *Bulkhead*. El dashboard web muestra en tiempo real el estado de los nodos, el *Circuit Breaker*, el avance de los trabajos, una alerta destacada cuando cae un worker, gráficas en vivo de carga por nodo y de pérdida por época, y una bitácora de eventos con filtros.
 
 ## Requisitos
 
@@ -55,6 +55,68 @@ Con el entorno virtual activo:
     python -m client.cli --addr localhost:50051 submit --file .\shared\examples\request_lineal_single.json
     python -m client.cli --addr localhost:50051 status --job-id JOB_ID_DEVUELTO
     python -m client.cli --addr localhost:50051 result --job-id JOB_ID_DEVUELTO
+
+## Despliegue en varias computadoras (coordinador + workers)
+
+Además del clúster en una sola máquina con Docker Compose, el sistema funciona con **una laptop como coordinador** y **las demás como workers**. No hay que cambiar código: los nodos siempre inician la conexión (modelo *pull* por gRPC), así que solo necesitan la IP del coordinador.
+
+**Cómo se comunican:** gRPC sobre HTTP/2 y TCP en el puerto `50051`, con el contrato de `shared/pipelines.proto` serializado con Protocol Buffers. Cada worker llama a `RegisterNode`, envía `Heartbeat` cada 2 s, pide trabajo con `PullJob` según su capacidad libre y reporta con `ReportProgress` y `ReportResult`. El coordinador escucha en todas las interfaces (`[::]:50051`).
+
+**Requisitos:**
+- Todas las laptops en la **misma red**. Recomendado: el *hotspot* de un celular, porque las redes de la escuela suelen bloquear la conexión entre equipos.
+- En cada worker: el repositorio actualizado, el entorno virtual con `requirements.txt` y la carpeta `data/` completa.
+
+### En la laptop coordinador
+
+1. Obtener la IP en la red compartida (Dirección IPv4 del adaptador Wi-Fi):
+
+        ipconfig
+
+2. Abrir el puerto en el firewall (PowerShell **como administrador**, una sola vez):
+
+        New-NetFirewallRule -DisplayName "gRPC 50051" -Direction Inbound -Protocol TCP -LocalPort 50051 -Action Allow
+
+3. Detener Docker si estaba corriendo (`docker compose down`) para liberar el puerto. Para empezar con estado limpio, renombrar `state\coordinator.db` si existe.
+4. Levantar el coordinador fuera de Docker (si Windows pregunta, permitir a Python en redes privadas y públicas):
+
+        .\.venv\Scripts\Activate.ps1
+        python -m coordinator.main
+
+5. En otra terminal, el dashboard:
+
+        python -m dashboard.app --source grpc --addr localhost:50051
+
+   Queda disponible en `http://localhost:8080`.
+
+### En cada laptop worker
+
+1. Comprobar que se alcanza al coordinador (sustituir `IP_COORDINADOR`); debe responder `TcpTestSucceeded : True`:
+
+        Test-NetConnection IP_COORDINADOR -Port 50051
+
+2. Si el nodo ya se había corrido antes en esa laptop, renombrar las carpetas `results` y `checkpoints`.
+3. Configurar y arrancar el nodo. Cada worker usa un `NODE_ID` **distinto** (`node1`, `node2`, ...):
+
+        .\.venv\Scripts\Activate.ps1
+        $env:COORDINATOR_ADDR="IP_COORDINADOR:50051"
+        $env:NODE_ID="node1"
+        $env:OMP_NUM_THREADS="1"
+        $env:OPENBLAS_NUM_THREADS="1"
+        $env:MKL_NUM_THREADS="1"
+        python -m node.main
+
+   El nodo aparece como `UP` en el dashboard del coordinador.
+
+### Prueba de la demostración (desde la laptop coordinador)
+
+    python -m client.cli submit --file shared/examples/request_lineal_grid.json
+    python -m client.cli submit --file shared/examples/request_reference_mlp.json
+
+Con trabajos MLP corriendo, cerrar de golpe la terminal de un worker. En unos 6 s el dashboard muestra la alerta **"Worker caído"** con los trabajos que tenía, en qué época iban y a qué nodo se reasignaron. Al final:
+
+    python -m client.cli summary
+
+**Diferencia con el despliegue en Docker:** cada laptop guarda `results/` y `checkpoints/` en su propio disco. Si un worker cae, el trabajo se reasigna y vuelve a empezar desde la época 0 en otra laptop (la reanudación desde *checkpoint* de T7 requiere almacenamiento compartido, como los volúmenes de Docker). La idempotencia, los *heartbeats*, la reasignación y el *circuit breaker* funcionan igual porque dependen del coordinador.
 
 ## Almacenamiento
 

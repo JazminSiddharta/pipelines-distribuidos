@@ -8,6 +8,9 @@
   :root {
     --bg: #0f1115; --panel: #171a21; --border: #262b36; --text: #e6e8ec; --muted: #8b93a3;
     --green: #2ea043; --red: #e5534b; --orange: #e0823d; --blue: #4c8dff; --yellow: #d4a72c;
+    --grid: #262b36; --axis: #3a4150;
+    /* paleta categorica validada (modo oscuro, superficie #171a21); el color sigue al nodo/trabajo */
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text);
@@ -22,13 +25,13 @@
   .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
   .card .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
   .card .value { font-size: 26px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
   section h2 { font-size: 14px; margin: 0 0 10px; color: var(--muted); font-weight: 600;
                text-transform: uppercase; letter-spacing: .04em; }
   table { width: 100%; border-collapse: collapse; background: var(--panel);
           border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
   th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; position: sticky; top: 0; background: var(--panel); }
   tr:last-child td { border-bottom: none; }
   .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
   .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
@@ -38,9 +41,10 @@
   .RUNNING { background: rgba(76,141,255,.18); color: #79a8ff; }
   .PENDING { background: rgba(139,147,163,.18); color: #b5bccb; }
   .tag-re { background: rgba(212,167,44,.18); color: #e3b341; margin-left: 6px; }
-  .bar { width: 140px; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden;
+  .bar { width: 120px; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden;
          display: inline-block; vertical-align: middle; }
   .bar > span { display: block; height: 100%; background: var(--blue); transition: width .3s; }
+  .bar.sm { width: 70px; }
   .muted { color: var(--muted); }
   .ev-NODE_DOWN, .ev-JOB_FAILED, .ev-BREAKER_OPEN { color: #ff7b72; }
   .ev-JOB_REASSIGNED, .ev-DUPLICATE_DISCARDED { color: #e3b341; }
@@ -48,7 +52,40 @@
   .ev-REQUEST_SUBMITTED, .ev-JOB_ASSIGNED { color: #79a8ff; }
   .banner { background: rgba(229,83,75,.15); border: 1px solid rgba(229,83,75,.4); color: #ff9b94;
             padding: 10px 14px; border-radius: 10px; display: none; }
-  @media (max-width: 1000px) { .counters { grid-template-columns: repeat(3, 1fr); } .grid2 { grid-template-columns: 1fr; } }
+  tr.row-down td { background: rgba(229,83,75,.12); }
+  tr.row-degraded td { background: rgba(224,130,61,.10); }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+
+  /* ---- alertas grandes de caida de worker ---- */
+  #alerts { display: grid; gap: 12px; }
+  .alert { border-radius: 12px; padding: 16px 20px; position: relative; animation: pulse 1.2s ease-in-out 3; }
+  .alert.down { background: rgba(229,83,75,.16); border: 2px solid var(--red); }
+  .alert.degraded { background: rgba(224,130,61,.14); border: 2px solid var(--orange); }
+  .alert h3 { margin: 0 0 6px; font-size: 22px; }
+  .alert.down h3 { color: #ff7b72; } .alert.degraded h3 { color: #f0a35e; }
+  .alert .sub { color: var(--muted); margin-bottom: 10px; }
+  .alert table { background: rgba(0,0,0,.18); }
+  .alert .close { position: absolute; top: 10px; right: 12px; background: none; border: 1px solid var(--border);
+                  color: var(--text); border-radius: 6px; padding: 2px 10px; cursor: pointer; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(229,83,75,.25); } }
+
+  /* ---- graficas ---- */
+  .chart { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; position: relative; }
+  .chart svg { width: 100%; height: 230px; display: block; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--text); margin-top: 6px; }
+  .tip { position: absolute; pointer-events: none; background: #0b0d12; border: 1px solid var(--border);
+         border-radius: 8px; padding: 6px 10px; font-size: 12px; display: none; white-space: nowrap; z-index: 2; }
+  .empty { color: var(--muted); font-size: 13px; padding: 90px 0; text-align: center; }
+
+  /* ---- bitacora con filtros ---- */
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border: 1px solid var(--border);
+          border-radius: 999px; font-size: 11.5px; cursor: pointer; user-select: none; background: var(--panel); }
+  .chip input { margin: 0; }
+  .filters select, .filters input[type=text] { background: var(--panel); color: var(--text); border: 1px solid var(--border);
+          border-radius: 6px; padding: 4px 8px; font-size: 12px; }
+  .scroll { max-height: 360px; overflow: auto; border-radius: 10px; }
+  @media (max-width: 1100px) { .counters { grid-template-columns: repeat(3, 1fr); } .grid2 { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -57,18 +94,36 @@
   <div class="conn" id="conn"><span class="dot" style="background:var(--muted)"></span>Conectando…</div>
 </header>
 <main>
+  <div id="alerts"></div>
   <div class="banner" id="banner"></div>
   <div class="counters" id="counters"></div>
   <div class="grid2">
     <section>
       <h2>Nodos</h2>
-      <table><thead><tr><th>Nodo</th><th>Estado</th><th>Breaker</th><th>Trabajos</th></tr></thead>
+      <table><thead><tr><th>Nodo</th><th>Estado</th><th>Breaker</th><th>Trabajos</th><th>Trabajando en</th></tr></thead>
         <tbody id="nodes"></tbody></table>
     </section>
     <section>
-      <h2>Últimos 20 eventos</h2>
-      <table><thead><tr><th>Hora</th><th>Evento</th><th>Nodo</th><th>Trabajo</th><th>Detalle</th></tr></thead>
-        <tbody id="events"></tbody></table>
+      <h2>Trabajos activos por nodo (últimos 3 min)</h2>
+      <div class="chart" id="chartNodes"><svg></svg><div class="tip"></div><div class="legend"></div></div>
+    </section>
+  </div>
+  <div class="grid2">
+    <section>
+      <h2>Pérdida en vivo por época (trabajos MLP y CNN)</h2>
+      <div class="chart" id="chartLoss"><svg></svg><div class="tip"></div><div class="legend"></div></div>
+    </section>
+    <section>
+      <h2>Bitácora de eventos <span class="muted" id="evCount" style="text-transform:none"></span></h2>
+      <div class="filters" id="filters">
+        <span id="typeChips"></span>
+        <select id="fNode"><option value="">Todos los nodos</option></select>
+        <input type="text" id="fJob" placeholder="buscar job_id…" size="14">
+      </div>
+      <div class="scroll">
+        <table><thead><tr><th>Hora</th><th>Evento</th><th>Nodo</th><th>Trabajo</th><th>Detalle</th></tr></thead>
+          <tbody id="events"></tbody></table>
+      </div>
     </section>
   </div>
   <section>
@@ -82,7 +137,14 @@
     ["pending", "Pendientes"], ["running", "Corriendo"], ["done", "Terminados"],
     ["failed", "Fallidos"], ["reassigned", "Reasignados"], ["duplicates_discarded", "Duplicados descartados"],
   ];
-  // Hora de Mexico explicita para no depender de la zona de la computadora.
+  const EVENT_TYPES = ["REQUEST_SUBMITTED", "NODE_REGISTERED", "JOB_ASSIGNED", "JOB_PROGRESS", "JOB_DONE",
+                       "JOB_REASSIGNED", "DUPLICATE_DISCARDED", "JOB_FAILED", "NODE_DOWN"];
+  const HIDDEN_BY_DEFAULT = new Set(["JOB_PROGRESS"]);   // llena la bitacora; se puede activar
+  const SERIES = ["--s1", "--s2", "--s3", "--s4", "--s5", "--s6"].map(
+    (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim());
+  const NODE_HISTORY_S = 180, MAX_LOSS_SERIES = 6, MAX_EVENTS_SHOWN = 150;
+  const PAGE_START = Date.now();
+
   const fmtTime = new Intl.DateTimeFormat("es-MX", {
     timeZone: "America/Mexico_City", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
   });
@@ -91,21 +153,159 @@
     {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const badge = (v) => `<span class="badge ${esc(v)}">${esc(v || "—")}</span>`;
   const shortId = (id) => id ? esc(id.slice(0, 12)) + "…" : "—";
+  const payloadOf = (ev) => { try { return ev.payload_json ? JSON.parse(ev.payload_json) : {}; } catch { return {}; } };
+
+  // ------------------------------------------------------------- estado del cliente
+  let last = { jobs: [], nodes: [], events: [] };
+  const seen = new Set();                 // eventos ya procesados
+  const nodeColor = new Map();            // node_id -> color (fijo; nunca se recicla)
+  const nodeHist = [];                    // [{t, counts: {node: n}}]
+  const lossSeries = new Map();           // job_id -> {model, node, points: Map(epoch->loss), color, lastT}
+  const freeSlots = [...SERIES];
+  const lastEpochOn = new Map();          // `${job}|${node}` -> ultima epoca vista en ese nodo
+  const alerts = new Map();               // id -> {kind, node, ts, closed}
+  const prevNodeState = new Map();
+
+  function colorForNode(id) {
+    if (!nodeColor.has(id)) {
+      const i = nodeColor.size;
+      nodeColor.set(id, i < SERIES.length ? SERIES[i] : "#8b93a3");   // 7mo nodo en adelante: gris "otros"
+    }
+    return nodeColor.get(id);
+  }
 
   function setConn(ok, text) {
     $("conn").innerHTML = `<span class="dot" style="background:${ok ? "var(--green)" : "var(--red)"}"></span>${esc(text)}`;
   }
 
+  // ------------------------------------------------------------- procesamiento de eventos
+  function ingestEvents(events) {
+    const nuevos = [];
+    for (const ev of events) {
+      const k = `${ev.ts_ms}|${ev.type}|${ev.node_id}|${ev.job_id}|${ev.payload_json}`;
+      if (!seen.has(k)) { seen.add(k); nuevos.push(ev); }
+    }
+    nuevos.sort((a, b) => a.ts_ms - b.ts_ms);
+    for (const ev of nuevos) {
+      if (ev.type === "JOB_PROGRESS" && ev.job_id) {
+        const p = payloadOf(ev);
+        if (p.epoch != null && p.loss != null) addLossPoint(ev.job_id, null, ev.node_id, p.epoch, p.loss);
+      }
+      if (ev.type === "NODE_DOWN" && ev.ts_ms > PAGE_START - 15000) {
+        alerts.set(`down|${ev.node_id}|${ev.ts_ms}`, { kind: "down", node: ev.node_id, ts: ev.ts_ms, closed: false });
+      }
+    }
+  }
+
+  function addLossPoint(jobId, model, node, epoch, loss) {
+    let s = lossSeries.get(jobId);
+    if (!s) {
+      if (!freeSlots.length) return;              // maximo 6 curvas a la vez; nunca se inventa un color
+      s = { model, node, points: new Map(), color: freeSlots.shift(), lastT: Date.now() };
+      lossSeries.set(jobId, s);
+    }
+    if (model) s.model = model;
+    if (node) s.node = node;
+    s.points.set(Number(epoch), Number(loss));
+    s.lastT = Date.now();
+  }
+
+  function trackState(s) {
+    const now = Date.now();
+    for (const j of s.jobs || []) {
+      if (j.state === "RUNNING" && j.node_id && j.total_epochs) {
+        lastEpochOn.set(`${j.job_id}|${j.node_id}`, j.epoch);
+        if (j.epoch > 0) addLossPoint(j.job_id, j.model_type, j.node_id, j.epoch, j.last_loss);
+      }
+      const ls = lossSeries.get(j.job_id);
+      if (ls && j.model_type) ls.model = j.model_type;
+    }
+    // liberar curvas de trabajos que ya no corren desde hace 60 s
+    const running = new Set((s.jobs || []).filter((j) => j.state === "RUNNING").map((j) => j.job_id));
+    for (const [id, ls] of lossSeries) {
+      if (!running.has(id) && now - ls.lastT > 60000) { freeSlots.push(ls.color); lossSeries.delete(id); }
+    }
+    // historial de trabajos por nodo (1 muestra por segundo)
+    const lastSample = nodeHist[nodeHist.length - 1];
+    if (!lastSample || now - lastSample.t >= 900) {
+      const counts = {};
+      for (const n of s.nodes || []) counts[n.node_id] = n.state === "DOWN" ? 0 : n.running_job_ids.length;
+      nodeHist.push({ t: now, counts });
+      while (nodeHist.length && now - nodeHist[0].t > NODE_HISTORY_S * 1000) nodeHist.shift();
+    }
+    // alerta de breaker abierto (transicion a DEGRADED)
+    for (const n of s.nodes || []) {
+      const prev = prevNodeState.get(n.node_id);
+      if (prev && prev !== "DEGRADED" && n.state === "DEGRADED") {
+        alerts.set(`deg|${n.node_id}|${now}`, { kind: "degraded", node: n.node_id, ts: now, closed: false });
+      }
+      prevNodeState.set(n.node_id, n.state);
+    }
+  }
+
+  // ------------------------------------------------------------- alertas grandes
+  function renderAlerts(s) {
+    const jobsById = new Map((s.jobs || []).map((j) => [j.job_id, j]));
+    const evs = s.events || [];
+    const html = [];
+    const abiertas = [...alerts.entries()].filter(([, a]) => !a.closed).sort((x, y) => y[1].ts - x[1].ts).slice(0, 3);
+    for (const [id, a] of abiertas) {   // las 3 mas recientes, la ultima arriba
+      const hora = fmtTime.format(new Date(a.ts));
+      if (a.kind === "down") {
+        const reas = evs.filter((e) => e.type === "JOB_REASSIGNED" && e.node_id === a.node && Math.abs(e.ts_ms - a.ts) < 5000);
+        const ids = [...new Set(reas.map((e) => e.job_id))];
+        const rows = ids.map((jid) => {
+          const j = jobsById.get(jid) || {};
+          const ep = lastEpochOn.get(`${jid}|${a.node}`);
+          const iba = ep != null && j.total_epochs ? `época ${ep}/${j.total_epochs}` : "—";
+          const ahora = j.state === "RUNNING"
+            ? `${esc(j.node_id)} · ${j.total_epochs ? `${j.epoch}/${j.total_epochs}` : "entrenando"}`
+            : (j.node_id ? esc(j.node_id) : "en cola");
+          return `<tr><td class="mono">${shortId(jid)}</td><td>${esc(j.model_type || "—")}</td><td>${iba}</td>
+            <td>${badge(j.state)} ${j.attempts > 1 ? `<span class="badge tag-re">intento ${j.attempts}</span>` : ""}</td>
+            <td class="mono">${ahora}</td></tr>`;
+        }).join("");
+        html.push(`<div class="alert down"><button class="close" data-id="${esc(id)}">Cerrar</button>
+          <h3>⚠ Worker caído: ${esc(a.node)}</h3>
+          <div class="sub">${hora} · el coordinador dejó de recibir sus heartbeats y reasignó ${ids.length} trabajo(s)</div>
+          ${ids.length ? `<table><thead><tr><th>Trabajo</th><th>Modelo</th><th>Iba en</th><th>Estado</th><th>Ahora en</th></tr></thead>
+            <tbody>${rows}</tbody></table>` : `<div class="muted">No tenía trabajos en curso.</div>`}</div>`);
+      } else {
+        html.push(`<div class="alert degraded"><button class="close" data-id="${esc(id)}">Cerrar</button>
+          <h3>⚠ Circuit breaker abierto: ${esc(a.node)}</h3>
+          <div class="sub">${hora} · 3 fallos seguidos; el nodo queda DEGRADED y no recibe trabajo por 30 s</div></div>`);
+      }
+    }
+    $("alerts").innerHTML = html.join("");
+  }
+  $("alerts").addEventListener("click", (e) => {
+    const id = e.target.dataset && e.target.dataset.id;
+    if (id && alerts.has(id)) { alerts.get(id).closed = true; renderAlerts(last); }
+  });
+
+  // ------------------------------------------------------------- tablas
   function renderCounters(c) {
     $("counters").innerHTML = COUNTERS.map(([k, label]) =>
       `<div class="card"><div class="label">${label}</div><div class="value">${c[k] ?? 0}</div></div>`).join("");
   }
 
-  function renderNodes(nodes) {
-    if (!nodes.length) { $("nodes").innerHTML = `<tr><td colspan="4" class="muted">Sin nodos registrados</td></tr>`; return; }
-    $("nodes").innerHTML = nodes.map((n) => `<tr>
-      <td class="mono">${esc(n.node_id)}</td><td>${badge(n.state)}</td><td>${badge(n.breaker)}</td>
-      <td>${n.running_job_ids.length}</td></tr>`).join("");
+  function miniProgress(j) {
+    if (!j.total_epochs) return `<span class="mono">${shortId(j.job_id)}</span> <span class="muted">${esc(j.model_type)}</span>`;
+    const pct = Math.min(100, Math.round(100 * j.epoch / j.total_epochs));
+    return `<span class="mono">${shortId(j.job_id)}</span> <span class="muted">${esc(j.model_type)}</span>
+      <span class="bar sm"><span style="width:${pct}%"></span></span> <span class="muted">${j.epoch}/${j.total_epochs}</span>`;
+  }
+
+  function renderNodes(nodes, jobs) {
+    if (!nodes.length) { $("nodes").innerHTML = `<tr><td colspan="5" class="muted">Sin nodos registrados</td></tr>`; return; }
+    $("nodes").innerHTML = nodes.map((n) => {
+      const mine = jobs.filter((j) => j.state === "RUNNING" && j.node_id === n.node_id);
+      const cls = n.state === "DOWN" ? "row-down" : n.state === "DEGRADED" ? "row-degraded" : "";
+      return `<tr class="${cls}">
+        <td class="mono"><span class="swatch" style="background:${colorForNode(n.node_id)}"></span>${esc(n.node_id)}</td>
+        <td>${badge(n.state)}</td><td>${badge(n.breaker)}</td><td>${n.running_job_ids.length}</td>
+        <td>${mine.length ? mine.map(miniProgress).join("<br>") : `<span class="muted">—</span>`}</td></tr>`;
+    }).join("");
   }
 
   function progressCell(j) {
@@ -113,7 +313,7 @@
     if (j.state !== "RUNNING") return `<span class="muted">—</span>`;
     if (!j.total_epochs) return `<span class="muted">entrenando…</span>`;
     const pct = Math.min(100, Math.round(100 * j.epoch / j.total_epochs));
-    return `<span class="bar"><span style="width:${pct}%"></span></span> <span class="muted">${j.epoch}/${j.total_epochs}</span>`;
+    return `<span class="bar"><span style="width:${pct}%"></span></span> <span class="muted">${j.epoch}/${j.total_epochs} (${pct}%)</span>`;
   }
 
   function renderJobs(jobs) {
@@ -127,31 +327,158 @@
     }).join("");
   }
 
+  // ------------------------------------------------------------- bitacora con filtros
+  $("typeChips").innerHTML = EVENT_TYPES.map((t) =>
+    `<label class="chip"><input type="checkbox" value="${t}" ${HIDDEN_BY_DEFAULT.has(t) ? "" : "checked"}><span class="ev-${t}">${t}</span></label>`).join("");
+  ["typeChips", "fNode", "fJob"].forEach((id) => {
+    $(id).addEventListener("input", () => renderEvents(last.events || []));
+    $(id).addEventListener("change", () => renderEvents(last.events || []));
+  });
+
   function eventDetail(ev) {
-    if (!ev.payload_json) return "";
-    try {
-      const p = JSON.parse(ev.payload_json);
-      return Object.entries(p).map(([k, v]) => `${k}=${typeof v === "object" ? JSON.stringify(v) : v}`).join(" ");
-    } catch { return ev.payload_json; }
+    const p = payloadOf(ev);
+    return Object.entries(p).map(([k, v]) => `${k}=${typeof v === "object" ? JSON.stringify(v) : v}`).join(" ");
   }
 
   function renderEvents(events) {
-    if (!events.length) { $("events").innerHTML = `<tr><td colspan="5" class="muted">Sin eventos todavía</td></tr>`; return; }
-    $("events").innerHTML = events.map((ev) => `<tr>
+    const tipos = new Set([...document.querySelectorAll("#typeChips input:checked")].map((i) => i.value));
+    const nodoSel = $("fNode").value;
+    const q = $("fJob").value.trim().toLowerCase();
+    // opciones de nodo (conserva la seleccion)
+    const nodos = [...new Set(events.map((e) => e.node_id).filter(Boolean))].sort();
+    const actuales = [...$("fNode").options].slice(1).map((o) => o.value);
+    if (nodos.join() !== actuales.join()) {
+      $("fNode").innerHTML = `<option value="">Todos los nodos</option>` +
+        nodos.map((n) => `<option ${n === nodoSel ? "selected" : ""}>${esc(n)}</option>`).join("");
+    }
+    const f = events.filter((e) => (tipos.has(e.type) || !EVENT_TYPES.includes(e.type))
+      && (!nodoSel || e.node_id === nodoSel) && (!q || (e.job_id || "").toLowerCase().includes(q)));
+    $("evCount").textContent = `(${Math.min(f.length, MAX_EVENTS_SHOWN)} de ${events.length})`;
+    if (!f.length) { $("events").innerHTML = `<tr><td colspan="5" class="muted">Sin eventos con estos filtros</td></tr>`; return; }
+    $("events").innerHTML = f.slice(0, MAX_EVENTS_SHOWN).map((ev) => `<tr>
       <td class="mono">${fmtTime.format(new Date(ev.ts_ms))}</td>
       <td class="mono ev-${esc(ev.type)}">${esc(ev.type)}</td>
       <td class="mono">${esc(ev.node_id || "—")}</td><td class="mono">${shortId(ev.job_id)}</td>
       <td class="muted mono">${esc(eventDetail(ev))}</td></tr>`).join("");
   }
 
+  // ------------------------------------------------------------- graficas SVG (sin librerias)
+  const W = 600, H = 230, M = { l: 40, r: 12, t: 10, b: 26 };
+  const niceMax = (v) => { if (v <= 0) return 1; const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };
+
+  function axes(xTicks, yTicks, ySc, xSc, fmtY) {
+    let g = "";
+    for (const v of yTicks) {
+      const y = ySc(v);
+      g += `<line x1="${M.l}" x2="${W - M.r}" y1="${y}" y2="${y}" stroke="var(--grid)" stroke-width="1"/>`;
+      g += `<text x="${M.l - 6}" y="${y + 4}" fill="var(--muted)" font-size="10" text-anchor="end">${fmtY(v)}</text>`;
+    }
+    for (const [v, label] of xTicks) {
+      g += `<text x="${xSc(v)}" y="${H - 8}" fill="var(--muted)" font-size="10" text-anchor="middle">${label}</text>`;
+    }
+    g += `<line x1="${M.l}" x2="${W - M.r}" y1="${H - M.b}" y2="${H - M.b}" stroke="var(--axis)" stroke-width="1"/>`;
+    return g;
+  }
+
+  function hover(el, getRows) {
+    const svg = el.querySelector("svg"), tip = el.querySelector(".tip");
+    svg.onmousemove = (e) => {
+      const r = svg.getBoundingClientRect();
+      const x = (e.clientX - r.left) * W / r.width;
+      const res = getRows(x);
+      const cross = svg.querySelector(".cross");
+      if (!res) { tip.style.display = "none"; if (cross) cross.setAttribute("visibility", "hidden"); return; }
+      if (cross) { cross.setAttribute("x1", res.x); cross.setAttribute("x2", res.x); cross.setAttribute("visibility", "visible"); }
+      tip.innerHTML = res.html; tip.style.display = "block";
+      const left = e.clientX - el.getBoundingClientRect().left + 14;
+      tip.style.left = Math.min(left, el.clientWidth - tip.offsetWidth - 6) + "px"; tip.style.top = "14px";
+    };
+    svg.onmouseleave = () => { tip.style.display = "none"; const c = svg.querySelector(".cross"); if (c) c.setAttribute("visibility", "hidden"); };
+  }
+
+  function renderNodeChart() {
+    const el = $("chartNodes"), svg = el.querySelector("svg");
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const ids = [...new Set(nodeHist.flatMap((h) => Object.keys(h.counts)))].sort();
+    if (nodeHist.length < 2 || !ids.length) {
+      svg.innerHTML = ""; el.querySelector(".legend").innerHTML = `<div class="empty" style="padding:0">Esperando datos de los nodos…</div>`; return;
+    }
+    const now = Date.now(), t0 = now - NODE_HISTORY_S * 1000;
+    const maxY = Math.max(4, ...nodeHist.flatMap((h) => Object.values(h.counts)));
+    const xSc = (t) => M.l + (t - t0) / (now - t0) * (W - M.l - M.r);
+    const ySc = (v) => H - M.b - v / maxY * (H - M.t - M.b);
+    const yTicks = [...Array(maxY + 1).keys()].filter((v) => maxY <= 6 || v % 2 === 0);
+    const xTicks = [[t0, "-3 min"], [t0 + 60000, "-2 min"], [t0 + 120000, "-1 min"], [now, "ahora"]];
+    let g = axes(xTicks, yTicks, ySc, xSc, (v) => v);
+    for (const id of ids) {
+      const pts = nodeHist.map((h) => `${xSc(h.t).toFixed(1)},${ySc(h.counts[id] ?? 0).toFixed(1)}`).join(" ");
+      g += `<polyline points="${pts}" fill="none" stroke="${colorForNode(id)}" stroke-width="2" stroke-linejoin="round"/>`;
+    }
+    g += `<line class="cross" y1="${M.t}" y2="${H - M.b}" stroke="var(--muted)" stroke-dasharray="3 3" visibility="hidden"/>`;
+    svg.innerHTML = g;
+    el.querySelector(".legend").innerHTML = ids.map((id) =>
+      `<span><span class="swatch" style="background:${colorForNode(id)}"></span>${esc(id)}</span>`).join("");
+    hover(el, (x) => {
+      let best = null, bd = 1e9;
+      for (const h of nodeHist) { const d = Math.abs(xSc(h.t) - x); if (d < bd) { bd = d; best = h; } }
+      if (!best || bd > 30) return null;
+      return { x: xSc(best.t), html: `<b>${fmtTime.format(new Date(best.t))}</b><br>` + ids.map((id) =>
+        `<span class="swatch" style="background:${colorForNode(id)}"></span>${esc(id)}: ${best.counts[id] ?? 0} trabajo(s)`).join("<br>") };
+    });
+  }
+
+  function renderLossChart(jobs) {
+    const el = $("chartLoss"), svg = el.querySelector("svg");
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const series = [...lossSeries.entries()].filter(([, s]) => s.points.size >= 1);
+    if (!series.length) {
+      svg.innerHTML = ""; el.querySelector(".legend").innerHTML = `<div class="empty" style="padding:0">Aparece cuando un MLP o CNN empieza a entrenar.</div>`; return;
+    }
+    const totals = new Map(jobs.map((j) => [j.job_id, j.total_epochs || 0]));
+    const maxE = Math.max(10, ...series.map(([id, s]) => Math.max(totals.get(id) || 0, ...s.points.keys())));
+    const maxL = niceMax(Math.max(...series.flatMap(([, s]) => [...s.points.values()])));
+    const xSc = (e) => M.l + e / maxE * (W - M.l - M.r);
+    const ySc = (v) => H - M.b - Math.min(v, maxL) / maxL * (H - M.t - M.b);
+    const yTicks = [0, maxL / 4, maxL / 2, 3 * maxL / 4, maxL];
+    const step = maxE <= 50 ? 10 : 20;
+    const xTicks = []; for (let e = 0; e <= maxE; e += step) xTicks.push([e, e]);
+    let g = axes(xTicks, yTicks, ySc, xSc, (v) => (maxL < 1 ? v.toFixed(2) : v.toFixed(1)));
+    g += `<text x="${W - M.r}" y="${H - M.b - 4}" fill="var(--muted)" font-size="10" text-anchor="end">época</text>`;
+    for (const [, s] of series) {
+      const pts = [...s.points.entries()].sort((a, b) => a[0] - b[0]);
+      g += `<polyline points="${pts.map(([e, l]) => `${xSc(e).toFixed(1)},${ySc(l).toFixed(1)}`).join(" ")}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round"/>`;
+      const [le, ll] = pts[pts.length - 1];
+      g += `<circle cx="${xSc(le)}" cy="${ySc(ll)}" r="4" fill="${s.color}" stroke="var(--panel)" stroke-width="2"/>`;
+    }
+    g += `<line class="cross" y1="${M.t}" y2="${H - M.b}" stroke="var(--muted)" stroke-dasharray="3 3" visibility="hidden"/>`;
+    svg.innerHTML = g;
+    el.querySelector(".legend").innerHTML = series.map(([id, s]) =>
+      `<span><span class="swatch" style="background:${s.color}"></span><span class="mono">${shortId(id)}</span> ${esc(s.model || "")} · ${esc(s.node || "")}</span>`).join("");
+    hover(el, (x) => {
+      const e = Math.round((x - M.l) / (W - M.l - M.r) * maxE);
+      if (e < 0 || e > maxE) return null;
+      const rows = series.filter(([, s]) => s.points.has(e)).map(([id, s]) =>
+        `<span class="swatch" style="background:${s.color}"></span>${shortId(id)} ${esc(s.model || "")}: ${s.points.get(e).toFixed(4)}`);
+      if (!rows.length) return null;
+      return { x: xSc(e), html: `<b>Época ${e}</b><br>` + rows.join("<br>") };
+    });
+  }
+
+  // ------------------------------------------------------------- render principal
   function render(s) {
+    last = s;
     const banner = $("banner");
     if (s.connected) { banner.style.display = "none"; setConn(true, `En vivo · fuente ${s.source}`); }
     else { banner.style.display = "block"; banner.textContent = s.error || "Sin conexión con el coordinador"; setConn(false, "Coordinador no disponible"); }
+    ingestEvents(s.events || []);
+    trackState(s);
+    renderAlerts(s);
     renderCounters(s.counters || {});
-    renderNodes(s.nodes || []);
-    renderJobs(s.jobs || []);
+    renderNodes(s.nodes || [], s.jobs || []);
+    renderNodeChart();
+    renderLossChart(s.jobs || []);
     renderEvents(s.events || []);
+    renderJobs(s.jobs || []);
   }
 
   const es = new EventSource("/stream");
