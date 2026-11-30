@@ -22,7 +22,7 @@ from flask import Flask, Response, jsonify, render_template
 
 from dashboard.source import FakeSource, GrpcSource
 
-MAX_EVENTS = 20
+MAX_EVENTS = 500     # bitacora con filtros en la pagina
 PUSH_EVERY_S = 1.0      # aunque no haya eventos, se manda el estado (contadores del polling)
 PING_EVERY_S = 15.0     # comentario SSE para que la conexion no se cierre
 
