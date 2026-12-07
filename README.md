@@ -2,12 +2,12 @@
 
 # Equipo de Desarrollo:
 
-Jazmin Siddharta Pérez Montero — Líder Técnica, Coordinador gRPC, Persistencia SQLite WAL y Control de Calidad
-Luis Enrique Montes Hernández — Agente Trabajador (node/), Ejecución Aislada por Procesos (multiprocessing) y Suite de Resiliencia
-Itzel Ramírez Medina — Infraestructura Docker Compose, Cuotas de Recursos y Monitoreo de Contenedores
-María de los Ángeles Ocelo Cano — Ingeniería de Datos (nuScenes), Baseline Secuencial y Verificación de Equivalencia (compare_metrics)
-Abigail Caballero Trejo — Pipelines de Modelos (MLP y CNN), Calibración de Épocas e Interpretación de Métricas
-Juan Pablo Villagran Quiroz — Ejecución de Benchmarks Oficiales, Experimentos Controlados (EXP-01..03) y Evidencias de Caos
+- Jazmin Siddharta Pérez Montero — Líder Técnica, Coordinador gRPC, Persistencia SQLite WAL y Control de Calidad.
+- Luis Enrique Montes Hernández — Agente Trabajador (node/), Ejecución Aislada por Procesos (multiprocessing) y Suite de Resiliencia.
+- Itzel Ramírez Medina — Infraestructura Docker Compose, Cuotas de Recursos y Monitoreo de Contenedores
+- María de los Ángeles Ocelo Cano — Ingeniería de Datos (nuScenes), Baseline Secuencial y Verificación de Equivalencia (compare_metrics).
+- Abigail Caballero Trejo — Pipelines de Modelos (MLP y CNN), Calibración de Épocas e Interpretación de Métricas.
+- Juan Pablo Villagran Quiroz — Ejecución de Benchmarks Oficiales, Experimentos Controlados (EXP-01..03) y Evidencias de Caos.
 
 
 ## Descripción
