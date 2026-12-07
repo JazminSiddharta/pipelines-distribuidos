@@ -1,5 +1,15 @@
 ﻿# pipelines-distribuidos
 
+# Equipo de Desarrollo:
+
+Jazmin Siddharta Pérez Montero — Líder Técnica, Coordinador gRPC, Persistencia SQLite WAL y Control de Calidad
+Luis Enrique Montes Hernández — Agente Trabajador (node/), Ejecución Aislada por Procesos (multiprocessing) y Suite de Resiliencia
+Itzel Ramírez Medina — Infraestructura Docker Compose, Cuotas de Recursos y Monitoreo de Contenedores
+María de los Ángeles Ocelo Cano — Ingeniería de Datos (nuScenes), Baseline Secuencial y Verificación de Equivalencia (compare_metrics)
+Abigail Caballero Trejo — Pipelines de Modelos (MLP y CNN), Calibración de Épocas e Interpretación de Métricas
+Juan Pablo Villagran Quiroz — Ejecución de Benchmarks Oficiales, Experimentos Controlados (EXP-01..03) y Evidencias de Caos
+
+
 ## Descripción
 
 Sistema distribuido de entrenamiento de modelos lineales, MLP y CNN sobre **nuScenes v1.0-mini**. Un coordinador gRPC administra los trabajos con persistencia en SQLite (modo WAL) y los nodos trabajadores solicitan tareas cuando tienen capacidad disponible según su política *Bulkhead*. El dashboard web muestra en tiempo real el estado de los nodos, el *Circuit Breaker*, el avance de los trabajos, una alerta destacada cuando cae un worker, gráficas en vivo de carga por nodo y de pérdida por época, y una bitácora de eventos con filtros.
